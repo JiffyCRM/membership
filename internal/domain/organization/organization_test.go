@@ -1,0 +1,111 @@
+package organization
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/google/uuid"
+	"google.golang.org/grpc/codes"
+
+	dm "github.com/JiffyCRM/membership/internal/domain"
+	"github.com/JiffyCRM/membership/internal/store"
+)
+
+type fakeStoreOrg struct {
+	store.Store
+
+	createFn            func(context.Context, store.CreateOrganizationInput) (store.Organization, error)
+	getFn               func(context.Context, uuid.UUID) (store.Organization, error)
+	getMemberFn         func(context.Context, uuid.UUID, uuid.UUID) (store.Member, error)
+	effectivePermsFn    func(context.Context, uuid.UUID, uuid.UUID) ([]string, error)
+}
+
+func (f *fakeStoreOrg) CreateOrganization(ctx context.Context, input store.CreateOrganizationInput) (store.Organization, error) {
+	if f.createFn != nil {
+		return f.createFn(ctx, input)
+	}
+	return store.Organization{}, store.ErrNotFound
+}
+
+func (f *fakeStoreOrg) GetOrganization(ctx context.Context, organizationID uuid.UUID) (store.Organization, error) {
+	if f.getFn != nil {
+		return f.getFn(ctx, organizationID)
+	}
+	return store.Organization{}, store.ErrNotFound
+}
+
+func (f *fakeStoreOrg) GetMember(ctx context.Context, organizationID, internalID uuid.UUID) (store.Member, error) {
+	if f.getMemberFn != nil {
+		return f.getMemberFn(ctx, organizationID, internalID)
+	}
+	return store.Member{}, store.ErrNotFound
+}
+
+func (f *fakeStoreOrg) EffectivePermissions(ctx context.Context, organizationID, internalID uuid.UUID) ([]string, error) {
+	if f.effectivePermsFn != nil {
+		return f.effectivePermsFn(ctx, organizationID, internalID)
+	}
+	return nil, store.ErrNotFound
+}
+
+func TestCreateOrganization(t *testing.T) {
+	ctx := context.Background()
+	orgID := uuid.New()
+
+	setup := &fakeStoreOrg{
+		createFn: func(context.Context, store.CreateOrganizationInput) (store.Organization, error) {
+			return store.Organization{ID: uuid.New()}, nil
+		},
+	}
+
+	_, err := CreateOrganization(ctx, setup, orgID, "Acme Corp", "acme-corp")
+	if err != nil {
+		t.Fatalf("CreateOrganization() error = %v", err)
+	}
+}
+
+func TestCreateOrganizationEmptyName(t *testing.T) {
+	ctx := context.Background()
+	orgID := uuid.New()
+
+	setup := &fakeStoreOrg{}
+
+	_, err := CreateOrganization(ctx, setup, orgID, "", "acme-corp")
+	if err == nil {
+		t.Fatal("CreateOrganization() expected error, got nil")
+	}
+	if err.Error() != "invalid argument" {
+		t.Errorf("CreateOrganization() error = %q, want %q", err.Error(), "invalid argument")
+	}
+}
+
+func TestGetOrganizationNotMember(t *testing.T) {
+	ctx := context.Background()
+	orgID := uuid.New()
+	userID := uuid.New()
+
+	setup := &fakeStoreOrg{
+		getMemberFn: func(context.Context, uuid.UUID, uuid.UUID) (store.Member, error) {
+			return store.Member{}, store.ErrNotFound
+		},
+	}
+
+	_, err := GetOrganization(ctx, setup, orgID, userID)
+	if err == nil {
+		t.Fatal("GetOrganization() expected error, got nil")
+	}
+	if err.Error() != "not a member of this organization" {
+		t.Errorf("GetOrganization() error = %q, want %q", err.Error(), "not a member of this organization")
+	}
+}
+
+func TestDomainError(t *testing.T) {
+	err := dm.NewDomainError(errors.New("boom"), codes.InvalidArgument)
+	if err.Error() != "boom" {
+		t.Errorf("DomainError.Error() = %q, want %q", err.Error(), "boom")
+	}
+	if err.Code != codes.InvalidArgument {
+		t.Errorf("DomainError.Code = %v, want %v", err.Code, codes.InvalidArgument)
+	}
+}

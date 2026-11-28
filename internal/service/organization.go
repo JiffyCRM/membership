@@ -7,7 +7,8 @@ import (
 	"google.golang.org/grpc/status"
 
 	membershipv1 "github.com/JiffyCRM/membership/api/membership/v1"
-	"github.com/JiffyCRM/membership/internal/permission"
+	dm "github.com/JiffyCRM/membership/internal/domain"
+	dmorg "github.com/JiffyCRM/membership/internal/domain/organization"
 	"github.com/JiffyCRM/membership/internal/store"
 )
 
@@ -17,23 +18,9 @@ func (s *MembershipService) CreateOrganization(ctx context.Context, req *members
 		return nil, err
 	}
 
-	name, err := normalizeRequiredName("name", req.GetName(), 100)
+	org, err := dmorg.CreateOrganization(ctx, s.store, userID, req.GetName(), req.GetSlug())
 	if err != nil {
-		return nil, status.Error(codes.InvalidArgument, err.Error())
-	}
-	slug, err := normalizeSlug(req.GetSlug())
-	if err != nil {
-		return nil, status.Error(codes.InvalidArgument, err.Error())
-	}
-
-	org, err := s.store.CreateOrganization(ctx, store.CreateOrganizationInput{
-		ID:        newServiceID(),
-		Name:      name,
-		Slug:      slug,
-		CreatorID: userID,
-	})
-	if err != nil {
-		return nil, s.mapStoreError("CreateOrganization", err)
+		return nil, s.mapDomainError(err)
 	}
 	return organizationToProto(org), nil
 }
@@ -48,13 +35,9 @@ func (s *MembershipService) GetOrganization(ctx context.Context, req *membership
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 
-	if _, _, err := s.authorize(ctx, organizationID, userID, permission.OrgRead); err != nil {
-		return nil, err
-	}
-
-	org, err := s.store.GetOrganization(ctx, organizationID)
+	org, err := dmorg.GetOrganization(ctx, s.store, organizationID, userID)
 	if err != nil {
-		return nil, s.mapStoreError("GetOrganization", err)
+		return nil, s.mapDomainError(err)
 	}
 	return organizationToProto(org), nil
 }
@@ -69,39 +52,23 @@ func (s *MembershipService) UpdateOrganization(ctx context.Context, req *members
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 
-	if _, _, err := s.authorize(ctx, organizationID, userID, permission.OrgUpdate); err != nil {
-		return nil, err
-	}
-
-	var input store.UpdateOrganizationInput
+	input := store.UpdateOrganizationInput{}
 	if req.Name != nil {
-		name, err := normalizeRequiredName("name", req.GetName(), 100)
-		if err != nil {
-			return nil, status.Error(codes.InvalidArgument, err.Error())
-		}
+		name := req.GetName()
 		input.Name = &name
 	}
 	if req.Slug != nil {
-		slug, err := normalizeSlug(req.GetSlug())
-		if err != nil {
-			return nil, status.Error(codes.InvalidArgument, err.Error())
-		}
+		slug := req.GetSlug()
 		input.Slug = &slug
 	}
 	if req.Status != nil {
-		orgStatus := req.GetStatus()
-		if err := validateOrganizationStatus(orgStatus); err != nil {
-			return nil, status.Error(codes.InvalidArgument, err.Error())
-		}
-		input.Status = &orgStatus
-	}
-	if input.Name == nil && input.Slug == nil && input.Status == nil {
-		return nil, status.Error(codes.InvalidArgument, "at least one field must be provided")
+		status := *req.Status
+		input.Status = &status
 	}
 
-	org, err := s.store.UpdateOrganization(ctx, organizationID, input)
+	org, err := dmorg.UpdateOrganization(ctx, s.store, organizationID, userID, input)
 	if err != nil {
-		return nil, s.mapStoreError("UpdateOrganization", err)
+		return nil, s.mapDomainError(err)
 	}
 	return organizationToProto(org), nil
 }
@@ -112,7 +79,7 @@ func (s *MembershipService) ListMyOrganizations(ctx context.Context, _ *membersh
 		return nil, err
 	}
 
-	organizations, err := s.store.ListOrganizationsForUser(ctx, userID)
+	organizations, err := dmorg.ListOrganizationsForUser(ctx, s.store, userID)
 	if err != nil {
 		return nil, s.mapStoreError("ListOrganizationsForUser", err)
 	}
@@ -124,4 +91,12 @@ func (s *MembershipService) ListMyOrganizations(ctx context.Context, _ *membersh
 		resp.Organizations = append(resp.Organizations, organizationToProto(org))
 	}
 	return resp, nil
+}
+
+// mapDomainError converts a domain error to a gRPC status error
+func (s *MembershipService) mapDomainError(err error) error {
+	if derr, ok := err.(dm.DomainError); ok {
+		return status.Error(derr.Code, derr.Err.Error())
+	}
+	return status.Error(codes.Internal, err.Error())
 }

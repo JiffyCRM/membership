@@ -80,6 +80,43 @@ type Invitation struct {
 	Roles             []Role
 }
 
+type LLMProviderKey struct {
+	ID              uuid.UUID
+	OrganizationID  uuid.UUID
+	CreatedBy       uuid.UUID
+	Name            string
+	Provider        string
+	Model           string
+	EncryptedKey    []byte
+	OrgWrappedDEK   []byte
+	KeyHash         string
+	Active          bool
+	LastUsedAt      *time.Time
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+
+type LLMKeyMemberWrapper struct {
+	KeyID           uuid.UUID
+	MemberID        uuid.UUID
+	WrappedDEK      []byte
+	KEKDerivation   []byte
+	CreatedAt       time.Time
+	LastUsedAt      *time.Time
+}
+
+type CreateLLMKeyInput struct {
+	ID              uuid.UUID
+	OrganizationID  uuid.UUID
+	CreatedBy       uuid.UUID
+	Name            string
+	Provider        string
+	Model           string
+	EncryptedKey    []byte
+	OrgWrappedDEK   []byte
+	KeyHash         string
+}
+
 type CreateOrganizationInput struct {
 	ID        uuid.UUID
 	Name      string
@@ -161,4 +198,14 @@ type Store interface {
 	AcceptInvitation(ctx context.Context, invitationID, internalID uuid.UUID) (Member, error)
 	ListInvitations(ctx context.Context, organizationID uuid.UUID, statusFilter string) ([]Invitation, error)
 	RevokeInvitation(ctx context.Context, organizationID, invitationID uuid.UUID) error
+
+	CreateLLMKey(ctx context.Context, input CreateLLMKeyInput) (LLMProviderKey, error)
+	GetLLMKey(ctx context.Context, keyID, organizationID uuid.UUID) (LLMProviderKey, error)
+	ListLLMKeys(ctx context.Context, organizationID uuid.UUID, includeInactive bool) ([]LLMProviderKey, error)
+	DeleteLLMKey(ctx context.Context, keyID, organizationID uuid.UUID) error
+	UpdateLLMKeyLastUsed(ctx context.Context, keyID uuid.UUID) error
+
+	GetMemberWrapper(ctx context.Context, keyID, memberID uuid.UUID) (LLMKeyMemberWrapper, error)
+	CreateMemberWrapper(ctx context.Context, keyID, memberID uuid.UUID, wrappedDEK, kekDerivation []byte) (LLMKeyMemberWrapper, error)
+	UpdateMemberWrapperLastUsed(ctx context.Context, keyID, memberID uuid.UUID) error
 }

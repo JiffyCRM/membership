@@ -4,13 +4,13 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"time"
 
 	"github.com/google/uuid"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
 	membershipv1 "github.com/JiffyCRM/membership/api/membership/v1"
+	dm "github.com/JiffyCRM/membership/internal/domain"
 	"github.com/JiffyCRM/membership/internal/auth"
 	"github.com/JiffyCRM/membership/internal/hash"
 	"github.com/JiffyCRM/membership/internal/store"
@@ -27,7 +27,6 @@ type MembershipService struct {
 	hasher     *hash.Hasher
 	identities IdentityResolver
 	logger     *slog.Logger
-	cache      *permissionCache
 }
 
 func New(st store.Store, hasher *hash.Hasher, identities IdentityResolver, logger *slog.Logger) *MembershipService {
@@ -36,7 +35,6 @@ func New(st store.Store, hasher *hash.Hasher, identities IdentityResolver, logge
 		hasher:     hasher,
 		identities: identities,
 		logger:     logger,
-		cache:      newPermissionCache(30 * time.Second),
 	}
 }
 
@@ -74,7 +72,11 @@ func (s *MembershipService) authorize(ctx context.Context, organizationID, userI
 }
 
 func (s *MembershipService) effectivePermissionSet(ctx context.Context, organizationID, userID uuid.UUID) (map[string]struct{}, error) {
-	if cached, ok := s.cache.get(organizationID, userID); ok {
+	orgIDStr := organizationID.String()
+	userIDStr := userID.String()
+
+	cached, ok := dm.PermissionCache.Get(orgIDStr, userIDStr)
+	if ok {
 		return cached, nil
 	}
 
@@ -86,7 +88,7 @@ func (s *MembershipService) effectivePermissionSet(ctx context.Context, organiza
 	for _, code := range codes {
 		set[code] = struct{}{}
 	}
-	s.cache.set(organizationID, userID, set)
+	dm.PermissionCache.Set(orgIDStr, userIDStr, set)
 	return set, nil
 }
 

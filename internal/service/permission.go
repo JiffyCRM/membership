@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"sort"
 	"strings"
 
 	"github.com/google/uuid"
@@ -10,7 +9,8 @@ import (
 	"google.golang.org/grpc/status"
 
 	membershipv1 "github.com/JiffyCRM/membership/api/membership/v1"
-	"github.com/JiffyCRM/membership/internal/permission"
+	dmpermission "github.com/JiffyCRM/membership/internal/domain/permission"
+	perm "github.com/JiffyCRM/membership/internal/permission"
 )
 
 func (s *MembershipService) ListPermissions(ctx context.Context, req *membershipv1.ListPermissionsRequest) (*membershipv1.ListPermissionsResponse, error) {
@@ -22,11 +22,13 @@ func (s *MembershipService) ListPermissions(ctx context.Context, req *membership
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
-	if _, _, err := s.authorize(ctx, organizationID, userID, permission.RolesRead); err != nil {
+
+	_, _, err = s.authorize(ctx, organizationID, userID, perm.RolesRead)
+	if err != nil {
 		return nil, err
 	}
 
-	permissions, err := s.store.ListPermissions(ctx)
+	permissions, err := dmpermission.ListPermissions(ctx, s.store, organizationID)
 	if err != nil {
 		return nil, s.mapStoreError("ListPermissions", err)
 	}
@@ -58,15 +60,10 @@ func (s *MembershipService) GetEffectivePermissions(ctx context.Context, req *me
 		}
 	}
 
-	permissionSet, err := s.effectivePermissionSet(ctx, organizationID, targetID)
+	permissions, err := dmpermission.GetEffectivePermissions(ctx, s.store, organizationID, targetID)
 	if err != nil {
 		return nil, err
 	}
-	permissions := make([]string, 0, len(permissionSet))
-	for code := range permissionSet {
-		permissions = append(permissions, code)
-	}
-	sort.Strings(permissions)
 
 	return &membershipv1.EffectivePermissions{
 		OrganizationId: organizationID.String(),
@@ -89,11 +86,10 @@ func (s *MembershipService) CheckPermission(ctx context.Context, req *membership
 		return nil, err
 	}
 
-	permissions, err := s.effectivePermissionSet(ctx, organizationID, targetID)
+	allowed, err := dmpermission.CheckPermission(ctx, s.store, organizationID, targetID, code)
 	if err != nil {
 		return nil, err
 	}
-	_, allowed := permissions[code]
 	return &membershipv1.CheckPermissionResponse{Allowed: allowed, Permission: code}, nil
 }
 
@@ -123,26 +119,15 @@ func (s *MembershipService) CheckPermissions(ctx context.Context, req *membershi
 		return nil, status.Error(codes.InvalidArgument, "permissions is required")
 	}
 
-	permissions, err := s.effectivePermissionSet(ctx, organizationID, targetID)
+	allowed, missing, results, err := dmpermission.CheckPermissions(ctx, s.store, organizationID, targetID, normalizedCodes)
 	if err != nil {
 		return nil, err
 	}
 
-	result := make(map[string]bool, len(normalizedCodes))
-	missing := make([]string, 0)
-	for _, code := range normalizedCodes {
-		_, allowed := permissions[code]
-		result[code] = allowed
-		if !allowed {
-			missing = append(missing, code)
-		}
-	}
-	sort.Strings(missing)
-
 	return &membershipv1.CheckPermissionsResponse{
-		Allowed:            len(missing) == 0,
+		Allowed:            allowed,
 		MissingPermissions: missing,
-		Results:            result,
+		Results:            results,
 	}, nil
 }
 

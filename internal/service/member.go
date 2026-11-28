@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"errors"
 	"strings"
 
 	"google.golang.org/grpc/codes"
@@ -10,8 +9,9 @@ import (
 	"google.golang.org/protobuf/types/known/emptypb"
 
 	membershipv1 "github.com/JiffyCRM/membership/api/membership/v1"
-	"github.com/JiffyCRM/membership/internal/permission"
-	"github.com/JiffyCRM/membership/internal/store"
+	dm "github.com/JiffyCRM/membership/internal/domain"
+	dmmember "github.com/JiffyCRM/membership/internal/domain/member"
+	perm "github.com/JiffyCRM/membership/internal/permission"
 )
 
 func (s *MembershipService) ListMembers(ctx context.Context, req *membershipv1.ListMembersRequest) (*membershipv1.ListMembersResponse, error) {
@@ -23,7 +23,9 @@ func (s *MembershipService) ListMembers(ctx context.Context, req *membershipv1.L
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
-	if _, _, err := s.authorize(ctx, organizationID, userID, permission.MembersRead); err != nil {
+
+	_, _, err = s.authorize(ctx, organizationID, userID, perm.MembersRead)
+	if err != nil {
 		return nil, err
 	}
 
@@ -34,9 +36,9 @@ func (s *MembershipService) ListMembers(ctx context.Context, req *membershipv1.L
 		return nil, status.Error(codes.InvalidArgument, "status_filter must be invited, active, or suspended")
 	}
 
-	members, err := s.store.ListMembers(ctx, organizationID, statusFilter)
+	members, err := dmmember.ListMembers(ctx, s.store, organizationID, userID, statusFilter)
 	if err != nil {
-		return nil, s.mapStoreError("ListMembers", err)
+		return nil, s.mapDomainError(err)
 	}
 
 	resp := &membershipv1.ListMembersResponse{
@@ -62,13 +64,14 @@ func (s *MembershipService) GetMember(ctx context.Context, req *membershipv1.Get
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 
-	if _, _, err := s.authorize(ctx, organizationID, userID, permission.MembersRead); err != nil {
+	_, _, err = s.authorize(ctx, organizationID, userID, perm.MembersRead)
+	if err != nil {
 		return nil, err
 	}
 
-	member, err := s.store.GetMember(ctx, organizationID, internalID)
+	member, err := dmmember.GetMember(ctx, s.store, organizationID, userID, internalID)
 	if err != nil {
-		return nil, s.mapStoreError("GetMember", err)
+		return nil, s.mapDomainError(err)
 	}
 	return memberToProto(member), nil
 }
@@ -87,26 +90,19 @@ func (s *MembershipService) RemoveMember(ctx context.Context, req *membershipv1.
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 
-	actor, _, err := s.authorize(ctx, organizationID, userID, permission.MembersManage)
+	_, _, err = s.authorize(ctx, organizationID, userID, perm.MembersManage)
 	if err != nil {
 		return nil, err
 	}
 
-	target, err := s.store.GetMember(ctx, organizationID, internalID)
+	err = dmmember.RemoveMember(ctx, s.store, organizationID, userID, internalID)
 	if err != nil {
-		if errors.Is(err, store.ErrNotFound) {
+		if derr, ok := err.(dm.DomainError); ok && derr.Code == codes.NotFound {
 			return nil, status.Error(codes.NotFound, "member not found")
 		}
-		return nil, s.mapStoreError("GetMember", err)
+		return nil, s.mapDomainError(err)
 	}
-	if err := requireStrictlyBelow(actor.HighestPosition, target.HighestPosition, "member"); err != nil {
-		return nil, err
-	}
-
-	if err := s.store.RemoveMember(ctx, organizationID, internalID); err != nil {
-		return nil, s.mapStoreError("RemoveMember", err)
-	}
-	s.cache.invalidateOrganization(organizationID)
+	dm.PermissionCache.Invalidate(organizationID.String())
 	return &emptypb.Empty{}, nil
 }
 
@@ -124,30 +120,19 @@ func (s *MembershipService) UpdateMemberStatus(ctx context.Context, req *members
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 	memberStatus := strings.TrimSpace(req.GetStatus())
-	if err := validateMemberStatus(memberStatus); err != nil {
-		return nil, status.Error(codes.InvalidArgument, err.Error())
-	}
 
-	actor, _, err := s.authorize(ctx, organizationID, userID, permission.MembersManage)
+	_, _, err = s.authorize(ctx, organizationID, userID, perm.MembersManage)
 	if err != nil {
 		return nil, err
 	}
 
-	target, err := s.store.GetMember(ctx, organizationID, internalID)
+	member, err := dmmember.UpdateMemberStatus(ctx, s.store, organizationID, userID, internalID, memberStatus)
 	if err != nil {
-		if errors.Is(err, store.ErrNotFound) {
+		if derr, ok := err.(dm.DomainError); ok && derr.Code == codes.NotFound {
 			return nil, status.Error(codes.NotFound, "member not found")
 		}
-		return nil, s.mapStoreError("GetMember", err)
+		return nil, s.mapDomainError(err)
 	}
-	if err := requireStrictlyBelow(actor.HighestPosition, target.HighestPosition, "member"); err != nil {
-		return nil, err
-	}
-
-	member, err := s.store.UpdateMemberStatus(ctx, organizationID, internalID, memberStatus)
-	if err != nil {
-		return nil, s.mapStoreError("UpdateMemberStatus", err)
-	}
-	s.cache.invalidateOrganization(organizationID)
+	dm.PermissionCache.Invalidate(organizationID.String())
 	return memberToProto(member), nil
 }

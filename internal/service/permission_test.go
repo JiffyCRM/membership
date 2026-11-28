@@ -9,6 +9,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	membershipv1 "github.com/JiffyCRM/membership/api/membership/v1"
+	"github.com/JiffyCRM/membership/internal/domain"
 	"github.com/JiffyCRM/membership/internal/permission"
 )
 
@@ -54,7 +55,7 @@ func TestCheckPermissionUsesCacheAndInvalidates(t *testing.T) {
 		t.Fatalf("EffectivePermissions calls = %d, want 1 after cache hit", calls)
 	}
 
-	svc.cache.invalidateOrganization(organizationID)
+	domain.PermissionCache.Invalidate(organizationID.String())
 	if _, err := svc.CheckPermission(ctx, &membershipv1.CheckPermissionRequest{
 		OrganizationId: organizationID.String(),
 		Permission:     permission.MembersRead,

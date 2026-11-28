@@ -414,3 +414,34 @@ Other services should:
 Once `auth-service` exists, it may issue internal tokens carrying organization
 and permission claims, reducing hot-path calls. The contract here remains the
 source of truth for membership and roles.
+
+## Internal Package Structure
+
+### Domain Layer (`internal/domain/`)
+
+Business logic is organized into domain packages, each containing standalone
+functions that operate on `store.Store` without gRPC dependencies:
+
+| Package | Responsibility |
+| --- | --- |
+| `domain` | Error types (`DomainError`), permission cache |
+| `domain/organization` | Organization CRUD, member/role access control |
+| `domain/permission` | Permission checking, effective permissions |
+| `domain/invitation` | Invitation management |
+| `domain/member` | Member management (list, get, remove, update status) |
+| `domain/role` | Role management (create, update, delete, list) |
+| `domain/llm` | LLM provider key management (BYOK) |
+| `domain/mcp` | Model Context Protocol tool definitions |
+
+Domain functions are called by gRPC handlers in `internal/service/`.
+
+### Service Layer (`internal/service/`)
+
+gRPC handlers that extract user identity from metadata, call domain functions,
+and map store results to proto messages. Each handler:
+
+1. Extracts `x-user-id` from context (via `auth` package)
+2. Parses and validates request fields
+3. Calls domain function(s)
+4. Maps store/domain types to proto messages
+5. Maps domain errors to gRPC status codes

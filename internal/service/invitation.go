@@ -16,6 +16,7 @@ import (
 	"github.com/JiffyCRM/membership/internal/hash"
 	"github.com/JiffyCRM/membership/internal/identitylink"
 	"github.com/JiffyCRM/membership/internal/permission"
+	dm "github.com/JiffyCRM/membership/internal/domain"
 	"github.com/JiffyCRM/membership/internal/store"
 )
 
@@ -171,7 +172,7 @@ func (s *MembershipService) AcceptInvitation(ctx context.Context, req *membershi
 	if err != nil {
 		return nil, s.mapStoreError("AcceptInvitation", err)
 	}
-	s.cache.invalidateOrganization(invitation.OrganizationID)
+	dm.PermissionCache.Invalidate(invitation.OrganizationID.String())
 	return memberToProto(member), nil
 }
 

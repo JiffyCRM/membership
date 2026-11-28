@@ -56,19 +56,26 @@ flowchart TB
 | `cmd/migrate` | Embedded migration runner (`up` / `down`) |
 | `internal/auth` | Extracts and validates `x-user-id`; context helper |
 | `internal/config` | Environment loading and validation |
+| `internal/domain` | Business logic (standalone functions, no gRPC dependencies) |
+| `internal/domain/organization` | Organization CRUD logic |
+| `internal/domain/permission` | Permission checking logic |
+| `internal/domain/invitation` | Invitation management logic |
+| `internal/domain/member` | Member management logic |
+| `internal/domain/role` | Role management logic |
+| `internal/domain/llm` | LLM provider key management logic |
+| `internal/domain/mcp` | Model Context Protocol tool definitions |
 | `internal/hash` | Email normalization + HMAC; invitation token generation |
 | `internal/identitylink` | `IdentityService/FindByEmail` gRPC client |
-| `internal/permission` | Permission code constants and `@everyone` defaults |
 | `internal/store` | Models, sentinel errors, store interface, pgx implementation |
 | `internal/store/sql` | Embedded named SQL queries |
 | `internal/sqlquery` | Named-query parser and loader |
-| `internal/service` | Handlers, validation, authorization, hierarchy, cache |
-| `internal/server` | gRPC server, health, reflection, interceptors |
+| `internal/service` | gRPC handlers (thin wrappers over domain logic) |
+| `internal/server` | gRPC server, health, recovery, interceptors |
 | `internal/migrate` | Embedded migration discovery and transactional apply |
 | `migrations` | Schema and seed data |
 
-Dependency direction is one-way: `cmd` → `server` / `service` → `store`.
-`store` does not import gRPC; `service` does not import pgx.
+Dependency direction: `cmd` → `server` / `service` → `domain` → `store`.
+`store` does not import gRPC; `domain` does not import gRPC; `service` does not import pgx.
 
 ## Request lifecycle
 
@@ -81,10 +88,11 @@ Every unary RPC passes through:
    it as a UUID, and stores it in context. Health checks are exempt.
 4. **Handler validation** — UUIDs, names, slugs, colors, statuses, permission
    codes, tokens.
-5. **Authorization** — active membership + required permission + hierarchy.
+5. **Domain business logic** — domain package functions enforce business rules,
+   validate input, check permissions, enforce hierarchy.
 6. **Store operation** — parameterized SQL, usually in a transaction.
 7. **Response mapping** — database rows become proto messages.
-8. **Error mapping** — sentinel errors become stable gRPC codes.
+8. **Error mapping** — domain errors become stable gRPC codes.
 
 ## Organization bootstrap
 

@@ -9,6 +9,7 @@ import (
 
 	membershipv1 "github.com/JiffyCRM/membership/api/membership/v1"
 	"github.com/JiffyCRM/membership/internal/permission"
+	dm "github.com/JiffyCRM/membership/internal/domain"
 	"github.com/JiffyCRM/membership/internal/store"
 )
 
@@ -70,7 +71,7 @@ func (s *MembershipService) AssignRoles(ctx context.Context, req *membershipv1.A
 	if err != nil {
 		return nil, s.mapStoreError("AssignRoles", err)
 	}
-	s.cache.invalidateOrganization(organizationID)
+	dm.PermissionCache.Invalidate(organizationID.String())
 	return memberToProto(member), nil
 }
 
@@ -129,6 +130,6 @@ func (s *MembershipService) RemoveRoles(ctx context.Context, req *membershipv1.R
 	if err != nil {
 		return nil, s.mapStoreError("RemoveRoles", err)
 	}
-	s.cache.invalidateOrganization(organizationID)
+	dm.PermissionCache.Invalidate(organizationID.String())
 	return memberToProto(member), nil
 }

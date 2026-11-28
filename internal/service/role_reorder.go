@@ -8,6 +8,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	membershipv1 "github.com/JiffyCRM/membership/api/membership/v1"
+	dm "github.com/JiffyCRM/membership/internal/domain"
 	"github.com/JiffyCRM/membership/internal/permission"
 )
 
@@ -56,6 +57,6 @@ func (s *MembershipService) ReorderRoles(ctx context.Context, req *membershipv1.
 	if err != nil {
 		return nil, s.mapStoreError("ReorderRoles", err)
 	}
-	s.cache.invalidateOrganization(organizationID)
+	dm.PermissionCache.Invalidate(organizationID.String())
 	return &membershipv1.ListRolesResponse{Roles: rolesToProto(updated)}, nil
 }
