@@ -219,6 +219,14 @@ service MembershipService {
 | `org.roles.assign` | Assign/remove roles below your highest role |
 | `org.invitations.read` | View invitations |
 | `org.invitations.manage` | Create and revoke invitations |
+| `entity.definition.create` | Create entity definitions |
+| `entity.definition.read` | View entity definitions |
+| `entity.definition.update` | Edit entity definitions |
+| `entity.definition.delete` | Delete entity definitions |
+| `entity.field.create` | Create field definitions |
+| `entity.field.read` | View field definitions |
+| `entity.field.update` | Edit field definitions |
+| `entity.field.delete` | Delete field definitions |
 
 `@everyone` is seeded with the read permissions:
 `org.organization.read`, `org.members.read`, `org.roles.read`.

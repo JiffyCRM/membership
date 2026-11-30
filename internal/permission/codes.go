@@ -14,6 +14,18 @@ const (
 	RolesAssign       = "org.roles.assign"
 	InvitationsRead   = "org.invitations.read"
 	InvitationsManage = "org.invitations.manage"
+
+	// Entity service permissions (owned by the entity service, registered here
+	// so roles can reference them).
+	EntityDefinitionCreate = "entity.definition.create"
+	EntityDefinitionRead   = "entity.definition.read"
+	EntityDefinitionUpdate = "entity.definition.update"
+	EntityDefinitionDelete = "entity.definition.delete"
+
+	EntityFieldCreate = "entity.field.create"
+	EntityFieldRead   = "entity.field.read"
+	EntityFieldUpdate = "entity.field.update"
+	EntityFieldDelete = "entity.field.delete"
 )
 
 // Everyone is the set of permissions seeded on the @everyone role at

@@ -112,6 +112,19 @@ tokens or email hashes.
 
 The `*` wildcard is hidden from `ListPermissions` because it is not assignable.
 
+The entity service permission codes are registered in this catalogue:
+
+| Code | Meaning |
+| --- | --- |
+| `entity.definition.create` | Create entity definitions |
+| `entity.definition.read` | View entity definitions |
+| `entity.definition.update` | Edit entity definitions |
+| `entity.definition.delete` | Delete entity definitions |
+| `entity.field.create` | Create field definitions |
+| `entity.field.read` | View field definitions |
+| `entity.field.update` | Edit field definitions |
+| `entity.field.delete` | Delete field definitions |
+
 ### Invitation
 
 | Field | Type | Notes |
