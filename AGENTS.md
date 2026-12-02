@@ -17,8 +17,7 @@ It is the source of truth for:
 
 It does **not** own:
 
-- User profile data (name, email, avatar) — that stays in `identity-link` /
-  future user service
+- User profile data (name, avatar) — that stays in the `user` service
 - Authentication, sessions, or JWT issuance — that stays in the UI / future
   `auth-service`
 - Custom tenant configuration, branding, or feature flags — future Tenant
@@ -449,6 +448,7 @@ Local Compose maps Postgres to `127.0.0.1:5434`.
 | Service | Relationship |
 | --- | --- |
 | `identity-link` | Source of `internal_id`. Called only for email → ID resolution during invitations. |
+| `user` | Owns user profiles (name, avatar, soft delete). This service stores only `internal_id`. |
 | `ui` | Calls this service server-side; forwards `x-user-id` from the JWT session. |
 | `overview` | Owns the shared Compose stack and service catalog. |
 | `contact-service` | Planned consumer of `CheckPermission` / `GetEffectivePermissions`. |
