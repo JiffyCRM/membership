@@ -20,12 +20,12 @@ RUN mkdir -p /out \
 
 FROM alpine:3.22
 
-RUN addgroup -S -g 65532 membership \
-    && adduser -S -u 65532 -G membership membership
+RUN addgroup -S membership \
+    && adduser -S -G membership membership
 
 COPY --from=build /out/membership /usr/local/bin/membership
 COPY --from=build /out/membership-migrate /usr/local/bin/membership-migrate
 
-USER 65532:65532
+USER membership
 EXPOSE 50052
 ENTRYPOINT ["/usr/local/bin/membership"]
