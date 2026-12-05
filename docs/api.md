@@ -125,6 +125,21 @@ The entity service permission codes are registered in this catalogue:
 | `entity.field.update` | Edit field definitions |
 | `entity.field.delete` | Delete field definitions |
 
+The email service permission codes are registered in this catalogue:
+
+| Code | Meaning |
+| --- | --- |
+| `email.mailbox.read` | View connected mailboxes |
+| `email.mailbox.manage` | Connect, disconnect, and manage mailbox settings |
+| `email.message.read` | Read ordinary email messages |
+| `email.message.send` | Send emails from CRM |
+| `email.tag.manage` | Create, update, and delete email tags |
+| `email.association.manage` | Create and remove email-to-CRM-record associations |
+| `email.sensitivity.manage` | Manage message sensitivity and sensitive email addresses |
+| `email.sensitive.read` | Read sensitive emails, subject to all other access restrictions |
+
+Email permissions are not seeded to `@everyone` by default.
+
 ### Invitation
 
 | Field | Type | Notes |

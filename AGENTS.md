@@ -226,9 +226,20 @@ service MembershipService {
 | `entity.field.read` | View field definitions |
 | `entity.field.update` | Edit field definitions |
 | `entity.field.delete` | Delete field definitions |
+| `email.mailbox.read` | View connected mailboxes |
+| `email.mailbox.manage` | Connect, disconnect, and manage mailbox settings |
+| `email.message.read` | Read ordinary email messages |
+| `email.message.send` | Send emails from CRM |
+| `email.tag.manage` | Create, update, and delete email tags |
+| `email.association.manage` | Create and remove email-to-CRM-record associations |
+| `email.sensitivity.manage` | Manage message sensitivity and sensitive email addresses |
+| `email.sensitive.read` | Read sensitive emails, subject to all other access restrictions |
 
 `@everyone` is seeded with the read permissions:
 `org.organization.read`, `org.members.read`, `org.roles.read`.
+
+Email permissions are not seeded to `@everyone` by default. The `Owner` role
+needs no change because it holds `*`.
 
 When a new permission code is added:
 

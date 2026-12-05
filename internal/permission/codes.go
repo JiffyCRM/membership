@@ -26,6 +26,17 @@ const (
 	EntityFieldRead   = "entity.field.read"
 	EntityFieldUpdate = "entity.field.update"
 	EntityFieldDelete = "entity.field.delete"
+
+	// Email service permissions (owned by the email service, registered here
+	// so roles can reference them).
+	EmailMailboxRead       = "email.mailbox.read"
+	EmailMailboxManage     = "email.mailbox.manage"
+	EmailMessageRead       = "email.message.read"
+	EmailMessageSend       = "email.message.send"
+	EmailTagManage         = "email.tag.manage"
+	EmailAssociationManage = "email.association.manage"
+	EmailSensitivityManage = "email.sensitivity.manage"
+	EmailSensitiveRead     = "email.sensitive.read"
 )
 
 // Everyone is the set of permissions seeded on the @everyone role at
