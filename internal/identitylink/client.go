@@ -10,6 +10,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
 	identityv1 "github.com/JiffyCRM/membership/api/identity/v1"
@@ -40,10 +41,15 @@ func (c *Client) Close() error {
 }
 
 // FindByEmail resolves a plaintext email to an internal user ID. The caller
-// must not persist or log the email after this call.
+// must not persist or log the email after this call. identity-link requires
+// x-user-id metadata on this RPC, so the caller's incoming metadata is
+// forwarded as outgoing metadata (not sent automatically).
 func (c *Client) FindByEmail(ctx context.Context, email string) (uuid.UUID, error) {
 	callCtx, cancel := context.WithTimeout(ctx, requestTimeout)
 	defer cancel()
+	if md, ok := metadata.FromIncomingContext(ctx); ok {
+		callCtx = metadata.NewOutgoingContext(callCtx, md)
+	}
 
 	resp, err := c.client.FindByEmail(callCtx, &identityv1.FindByEmailRequest{Email: email})
 	if err != nil {

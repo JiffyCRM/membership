@@ -59,6 +59,7 @@ func CreateRole(ctx context.Context, s store.Store, organizationID, actorID uuid
 		return nil, err
 	}
 
+	input.ActorPosition = actor.HighestPosition
 	role, err := s.CreateRole(ctx, input)
 	if err != nil {
 		return nil, dm.NewDomainError(err, codes.Internal)
@@ -142,6 +143,9 @@ func requirePermissionSubset(permissions []string, actor store.Member) error {
 	for _, code := range permissions {
 		if code == "*" {
 			return dm.NewDomainError(dm.ErrInvalidArgument, codes.InvalidArgument)
+		}
+		if _, hasWildcard := actorPerms["*"]; hasWildcard {
+			continue
 		}
 		if _, ok := actorPerms[code]; !ok {
 			return dm.NewDomainError(dm.ErrPermissionDenied, codes.PermissionDenied)

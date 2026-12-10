@@ -2,6 +2,8 @@ package organization
 
 import (
 	"context"
+	"errors"
+	"regexp"
 	"strings"
 
 	"github.com/google/uuid"
@@ -13,14 +15,18 @@ import (
 	"github.com/JiffyCRM/membership/internal/store"
 )
 
-// CreateOrganization creates a new organization with @everyone and Owner roles
+// CreateOrganization creates a new organization with @everyone and Owner roles.
+// The slug is required and must be unique; the display name is optional and
+// defaults to the slug when omitted.
 func CreateOrganization(ctx context.Context, s store.Store, creatorID uuid.UUID, name, slug string) (store.Organization, error) {
-	normalizedName, err := normalizeRequiredName("name", name, 100)
+	normalizedSlug, err := normalizeRequiredSlug(slug)
 	if err != nil {
 		return store.Organization{}, dm.NewDomainError(err, codes.InvalidArgument)
 	}
-	normalizedSlug, err := normalizeSlug(slug)
-	if err != nil {
+	normalizedName := strings.TrimSpace(name)
+	if normalizedName == "" {
+		normalizedName = normalizedSlug
+	} else if err := validateOptionalName(normalizedName); err != nil {
 		return store.Organization{}, dm.NewDomainError(err, codes.InvalidArgument)
 	}
 
@@ -31,6 +37,9 @@ func CreateOrganization(ctx context.Context, s store.Store, creatorID uuid.UUID,
 		CreatorID: creatorID,
 	})
 	if err != nil {
+		if errors.Is(err, store.ErrAlreadyExists) {
+			return store.Organization{}, dm.NewDomainError(errors.New("slug is already taken"), codes.AlreadyExists)
+		}
 		return store.Organization{}, dm.NewDomainError(err, codes.Internal)
 	}
 	return org, nil
@@ -80,8 +89,8 @@ func UpdateOrganization(ctx context.Context, s store.Store, organizationID uuid.
 		}
 		input.Name = &name
 	}
-	if input.Slug != nil {
-		slug, err := normalizeSlug(*input.Slug)
+	if input.Slug != nil && strings.TrimSpace(*input.Slug) != "" {
+		slug, err := normalizeRequiredSlug(*input.Slug)
 		if err != nil {
 			return store.Organization{}, dm.NewDomainError(err, codes.InvalidArgument)
 		}
@@ -98,6 +107,9 @@ func UpdateOrganization(ctx context.Context, s store.Store, organizationID uuid.
 
 	org, err := s.UpdateOrganization(ctx, organizationID, input)
 	if err != nil {
+		if errors.Is(err, store.ErrAlreadyExists) {
+			return store.Organization{}, dm.NewDomainError(errors.New("slug is already taken"), codes.AlreadyExists)
+		}
 		return store.Organization{}, dm.NewDomainError(err, codes.Internal)
 	}
 	return org, nil
@@ -137,6 +149,34 @@ func normalizeSlug(raw string) (string, error) {
 		return "", dm.ErrInvalidArgument
 	}
 	return value, nil
+}
+
+var slugPattern = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
+
+func normalizeRequiredSlug(raw string) (string, error) {
+	value := strings.ToLower(strings.TrimSpace(raw))
+	if value == "" {
+		return "", errors.New("slug is required")
+	}
+	if len(value) > 64 {
+		return "", errors.New("slug must be at most 64 characters")
+	}
+	if !slugPattern.MatchString(value) {
+		return "", errors.New("slug must contain only lowercase letters, digits, and single hyphens")
+	}
+	return value, nil
+}
+
+// validateOptionalName applies the same rules as normalizeRequiredName to a
+// name the caller actually provided (already trimmed, non-empty).
+func validateOptionalName(value string) error {
+	if len(value) > 100 {
+		return errors.New("name must be at most 100 characters")
+	}
+	if strings.ContainsAny(value, "\r\n\t") {
+		return errors.New("name must not contain control characters")
+	}
+	return nil
 }
 
 func validateOrganizationStatus(status string) error {

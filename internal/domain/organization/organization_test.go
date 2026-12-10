@@ -15,10 +15,10 @@ import (
 type fakeStoreOrg struct {
 	store.Store
 
-	createFn            func(context.Context, store.CreateOrganizationInput) (store.Organization, error)
-	getFn               func(context.Context, uuid.UUID) (store.Organization, error)
-	getMemberFn         func(context.Context, uuid.UUID, uuid.UUID) (store.Member, error)
-	effectivePermsFn    func(context.Context, uuid.UUID, uuid.UUID) ([]string, error)
+	createFn         func(context.Context, store.CreateOrganizationInput) (store.Organization, error)
+	getFn            func(context.Context, uuid.UUID) (store.Organization, error)
+	getMemberFn      func(context.Context, uuid.UUID, uuid.UUID) (store.Member, error)
+	effectivePermsFn func(context.Context, uuid.UUID, uuid.UUID) ([]string, error)
 }
 
 func (f *fakeStoreOrg) CreateOrganization(ctx context.Context, input store.CreateOrganizationInput) (store.Organization, error) {
@@ -65,18 +65,75 @@ func TestCreateOrganization(t *testing.T) {
 	}
 }
 
-func TestCreateOrganizationEmptyName(t *testing.T) {
+func TestCreateOrganizationEmptyNameDefaultsToSlug(t *testing.T) {
+	ctx := context.Background()
+	orgID := uuid.New()
+
+	var gotInput store.CreateOrganizationInput
+	setup := &fakeStoreOrg{
+		createFn: func(_ context.Context, input store.CreateOrganizationInput) (store.Organization, error) {
+			gotInput = input
+			return store.Organization{ID: uuid.New(), Name: input.Name, Slug: input.Slug}, nil
+		},
+	}
+
+	org, err := CreateOrganization(ctx, setup, orgID, "", "acme-corp")
+	if err != nil {
+		t.Fatalf("CreateOrganization() error = %v, want nil (name defaults to slug)", err)
+	}
+	if gotInput.Name != "acme-corp" {
+		t.Errorf("store input name = %q, want slug default %q", gotInput.Name, "acme-corp")
+	}
+	if org.Name != "acme-corp" {
+		t.Errorf("org name = %q, want %q", org.Name, "acme-corp")
+	}
+}
+
+func TestCreateOrganizationEmptySlug(t *testing.T) {
 	ctx := context.Background()
 	orgID := uuid.New()
 
 	setup := &fakeStoreOrg{}
 
-	_, err := CreateOrganization(ctx, setup, orgID, "", "acme-corp")
+	_, err := CreateOrganization(ctx, setup, orgID, "Acme Corp", "")
 	if err == nil {
 		t.Fatal("CreateOrganization() expected error, got nil")
 	}
-	if err.Error() != "invalid argument" {
-		t.Errorf("CreateOrganization() error = %q, want %q", err.Error(), "invalid argument")
+	derr, ok := err.(dm.DomainError)
+	if !ok {
+		t.Fatalf("error type = %T, want dm.DomainError", err)
+	}
+	if derr.Code != codes.InvalidArgument {
+		t.Errorf("error code = %v, want %v", derr.Code, codes.InvalidArgument)
+	}
+	if derr.Error() != "slug is required" {
+		t.Errorf("error = %q, want %q", derr.Error(), "slug is required")
+	}
+}
+
+func TestCreateOrganizationDuplicateSlug(t *testing.T) {
+	ctx := context.Background()
+	orgID := uuid.New()
+
+	setup := &fakeStoreOrg{
+		createFn: func(context.Context, store.CreateOrganizationInput) (store.Organization, error) {
+			return store.Organization{}, store.ErrAlreadyExists
+		},
+	}
+
+	_, err := CreateOrganization(ctx, setup, orgID, "Acme Corp", "acme-corp")
+	if err == nil {
+		t.Fatal("CreateOrganization() expected error, got nil")
+	}
+	derr, ok := err.(dm.DomainError)
+	if !ok {
+		t.Fatalf("error type = %T, want dm.DomainError", err)
+	}
+	if derr.Code != codes.AlreadyExists {
+		t.Errorf("error code = %v, want %v", derr.Code, codes.AlreadyExists)
+	}
+	if derr.Error() != "slug is already taken" {
+		t.Errorf("error = %q, want %q", derr.Error(), "slug is already taken")
 	}
 }
 
