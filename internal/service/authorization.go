@@ -51,7 +51,7 @@ func requirePermissionSubset(roleCodes []string, actorPermissions map[string]str
 func rolesBelowActor(roles []store.Role, actorPosition int32) []store.Role {
 	manageable := make([]store.Role, 0, len(roles))
 	for _, role := range roles {
-		if role.Position > store.EveryonePosition && role.Position < actorPosition {
+		if role.Position < store.EveryonePosition && role.Position > actorPosition {
 			manageable = append(manageable, role)
 		}
 	}
@@ -67,7 +67,7 @@ func roleMapByID(roles []store.Role) map[uuid.UUID]store.Role {
 }
 
 func requireStrictlyBelow(actorPosition, targetPosition int32, subject string) error {
-	if targetPosition >= actorPosition {
+	if targetPosition <= actorPosition {
 		return status.Errorf(codes.PermissionDenied, "cannot manage a %s at or above your highest role", subject)
 	}
 	return nil
@@ -77,8 +77,15 @@ func requireRoleBelowActor(role store.Role, actorPosition int32) error {
 	if role.IsEveryone {
 		return status.Error(codes.InvalidArgument, "the @everyone role cannot be assigned or deleted")
 	}
-	if role.Position >= actorPosition {
+	if role.Position <= actorPosition {
 		return status.Errorf(codes.PermissionDenied, "cannot manage role %q at or above your highest role", role.Name)
 	}
 	return nil
+}
+
+// actorHasWildcard reports whether the caller holds the wildcard (*)
+// permission, which exempts them from role-hierarchy checks.
+func actorHasWildcard(permissions map[string]struct{}) bool {
+	_, ok := permissions[permission.Wildcard]
+	return ok
 }

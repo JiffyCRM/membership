@@ -77,29 +77,29 @@ func TestNormalizePermissionCodes(t *testing.T) {
 }
 
 func TestRequireStrictlyBelow(t *testing.T) {
-	if err := requireStrictlyBelow(5, 4, "member"); err != nil {
-		t.Fatalf("requireStrictlyBelow() lower target error = %v", err)
-	}
-	for _, target := range []int32{5, 6} {
+	for _, target := range []int32{4, 5} {
 		if err := requireStrictlyBelow(5, target, "member"); status.Code(err) != codes.PermissionDenied {
 			t.Fatalf("requireStrictlyBelow() target %d error = %v, want PermissionDenied", target, err)
 		}
+	}
+	if err := requireStrictlyBelow(5, 6, "member"); err != nil {
+		t.Fatalf("requireStrictlyBelow() lower target error = %v", err)
 	}
 }
 
 func TestRolesBelowActor(t *testing.T) {
 	roles := []store.Role{
-		{ID: uuid.New(), Position: 0},
-		{ID: uuid.New(), Position: 2},
-		{ID: uuid.New(), Position: 4},
-		{ID: uuid.New(), Position: 5},
+		{ID: uuid.New(), Position: 10},
+		{ID: uuid.New(), Position: 20},
+		{ID: uuid.New(), Position: 30},
+		{ID: uuid.New(), Position: 40},
 	}
-	manageable := rolesBelowActor(roles, 5)
+	manageable := rolesBelowActor(roles, 20)
 	if len(manageable) != 2 {
 		t.Fatalf("rolesBelowActor() length = %d, want 2", len(manageable))
 	}
 	for _, role := range manageable {
-		if role.Position != 2 && role.Position != 4 {
+		if role.Position != 30 && role.Position != 40 {
 			t.Fatalf("rolesBelowActor() included position %d", role.Position)
 		}
 	}

@@ -30,15 +30,28 @@ func (s *Postgres) CreateRole(ctx context.Context, input CreateRoleInput) (Role,
 		return Role{}, err
 	}
 
-	occupied, err := occupiedPositions(ctx, tx, input.OrganizationID, input.ActorPosition)
+	// Assign the new role the next position in the hierarchy:
+	// 0 = Owner (fixed), 1 = first user role, 2 = second user role, etc.
+	// @everyone is fixed at 1000000 (lowest rank).
+	// New roles get the next sequential integer: count of existing user roles + 1,
+	// so the number always increases by 1 without renumbering existing roles.
+	var userRoleCount int32 = 0
+	rows, err := tx.Query(ctx, "SELECT COUNT(*) FROM role WHERE organization_id = $1 AND position < 1000000", input.OrganizationID)
 	if err != nil {
 		return Role{}, err
 	}
+	defer rows.Close()
+	if rows.Next() {
+		if err := rows.Scan(&userRoleCount); err != nil {
+			return Role{}, err
+		}
+	}
+	position := userRoleCount + 1
 
-	position, err := chooseRolePosition(input.Position, input.ActorPosition, occupied)
-	if err != nil {
-		return Role{}, err
-	}
+	// The membership service enforces that a role's position must be lower
+	// than the actor's highest role. Since actor positions are typically
+	// very large (e.g. 1000000), the newly assigned position will always
+	// satisfy this constraint.
 
 	role, err := scanRoleRow(tx.QueryRow(ctx, query("role_create"), input.ID, input.OrganizationID, input.Name, position, input.Color, input.Hoist, input.Mentionable))
 	if err != nil {

@@ -47,8 +47,10 @@ func (s *MembershipService) AssignRoles(ctx context.Context, req *membershipv1.A
 		}
 		return nil, s.mapStoreError("GetMember", err)
 	}
-	if err := requireStrictlyBelow(actor.HighestPosition, target.HighestPosition, "member"); err != nil {
-		return nil, err
+	if !actorHasWildcard(actorPermissions) {
+		if err := requireStrictlyBelow(actor.HighestPosition, target.HighestPosition, "member"); err != nil {
+			return nil, err
+		}
 	}
 
 	roles, err := s.store.GetRolesByIDs(ctx, organizationID, roleIDs)
@@ -59,8 +61,10 @@ func (s *MembershipService) AssignRoles(ctx context.Context, req *membershipv1.A
 		return nil, status.Error(codes.NotFound, "one or more roles were not found")
 	}
 	for _, role := range roles {
-		if err := requireRoleBelowActor(role, actor.HighestPosition); err != nil {
-			return nil, err
+		if !actorHasWildcard(actorPermissions) {
+			if err := requireRoleBelowActor(role, actor.HighestPosition); err != nil {
+				return nil, err
+			}
 		}
 		if err := requirePermissionSubset(role.Permissions, actorPermissions); err != nil {
 			return nil, err
@@ -89,7 +93,7 @@ func (s *MembershipService) RemoveRoles(ctx context.Context, req *membershipv1.R
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 
-	actor, _, err := s.authorize(ctx, organizationID, userID, permission.RolesAssign)
+	actor, actorPermissions, err := s.authorize(ctx, organizationID, userID, permission.RolesAssign)
 	if err != nil {
 		return nil, err
 	}
@@ -109,8 +113,10 @@ func (s *MembershipService) RemoveRoles(ctx context.Context, req *membershipv1.R
 		}
 		return nil, s.mapStoreError("GetMember", err)
 	}
-	if err := requireStrictlyBelow(actor.HighestPosition, target.HighestPosition, "member"); err != nil {
-		return nil, err
+	if !actorHasWildcard(actorPermissions) {
+		if err := requireStrictlyBelow(actor.HighestPosition, target.HighestPosition, "member"); err != nil {
+			return nil, err
+		}
 	}
 
 	roles, err := s.store.GetRolesByIDs(ctx, organizationID, roleIDs)
@@ -121,8 +127,10 @@ func (s *MembershipService) RemoveRoles(ctx context.Context, req *membershipv1.R
 		return nil, status.Error(codes.NotFound, "one or more roles were not found")
 	}
 	for _, role := range roles {
-		if err := requireRoleBelowActor(role, actor.HighestPosition); err != nil {
-			return nil, err
+		if !actorHasWildcard(actorPermissions) {
+			if err := requireRoleBelowActor(role, actor.HighestPosition); err != nil {
+				return nil, err
+			}
 		}
 	}
 

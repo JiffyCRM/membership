@@ -147,8 +147,8 @@ The `*` permission is not assignable through any API. Only the bootstrap
 
 - `CreateRole` with an explicit position requires `1 <= position < actorHighest`
   and a free slot.
-- `CreateRole` without a position chooses the highest free slot below the
-  caller's highest role.
+- `CreateRole` without a position chooses the lowest free slot above
+  @everyone.
 - `ReorderRoles` accepts the complete set of roles below the caller's highest
   role, ordered lowest → highest, and rewrites them to positions `1..N`.
 - `ReorderRoles` uses a deferrable unique constraint for the position swap

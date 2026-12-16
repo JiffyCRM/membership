@@ -142,7 +142,7 @@ message UpdateMemberStatusRequest {
 message CreateRoleRequest {
   string organization_id = 1;
   string name = 2;
-  optional int32 position = 3; // defaults to the highest free position below the caller
+  optional int32 position = 3; // defaults to the lowest free position above @everyone
   optional string color = 4;
   optional bool hoist = 5;
   optional bool mentionable = 6;

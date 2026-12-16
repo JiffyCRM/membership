@@ -9,8 +9,8 @@ import (
 )
 
 const (
-	EveryonePosition int32 = 0
-	OwnerPosition    int32 = 1000000
+	EveryonePosition int32 = 1000000
+	OwnerPosition    int32 = 0
 )
 
 var (
@@ -81,40 +81,40 @@ type Invitation struct {
 }
 
 type LLMProviderKey struct {
-	ID              uuid.UUID
-	OrganizationID  uuid.UUID
-	CreatedBy       uuid.UUID
-	Name            string
-	Provider        string
-	Model           string
-	EncryptedKey    []byte
-	OrgWrappedDEK   []byte
-	KeyHash         string
-	Active          bool
-	LastUsedAt      *time.Time
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	ID             uuid.UUID
+	OrganizationID uuid.UUID
+	CreatedBy      uuid.UUID
+	Name           string
+	Provider       string
+	Model          string
+	EncryptedKey   []byte
+	OrgWrappedDEK  []byte
+	KeyHash        string
+	Active         bool
+	LastUsedAt     *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
 }
 
 type LLMKeyMemberWrapper struct {
-	KeyID           uuid.UUID
-	MemberID        uuid.UUID
-	WrappedDEK      []byte
-	KEKDerivation   []byte
-	CreatedAt       time.Time
-	LastUsedAt      *time.Time
+	KeyID         uuid.UUID
+	MemberID      uuid.UUID
+	WrappedDEK    []byte
+	KEKDerivation []byte
+	CreatedAt     time.Time
+	LastUsedAt    *time.Time
 }
 
 type CreateLLMKeyInput struct {
-	ID              uuid.UUID
-	OrganizationID  uuid.UUID
-	CreatedBy       uuid.UUID
-	Name            string
-	Provider        string
-	Model           string
-	EncryptedKey    []byte
-	OrgWrappedDEK   []byte
-	KeyHash         string
+	ID             uuid.UUID
+	OrganizationID uuid.UUID
+	CreatedBy      uuid.UUID
+	Name           string
+	Provider       string
+	Model          string
+	EncryptedKey   []byte
+	OrgWrappedDEK  []byte
+	KeyHash        string
 }
 
 type CreateOrganizationInput struct {

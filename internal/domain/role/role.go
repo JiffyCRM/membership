@@ -2,6 +2,8 @@ package role
 
 import (
 	"context"
+	"errors"
+	"fmt"
 
 	"github.com/google/uuid"
 	"google.golang.org/grpc/codes"
@@ -50,7 +52,7 @@ func CreateRole(ctx context.Context, s store.Store, organizationID, actorID uuid
 	}
 
 	if input.Position != nil {
-		if *input.Position < 1 || *input.Position >= actor.HighestPosition {
+		if *input.Position < 1 || *input.Position <= actor.HighestPosition {
 			return nil, dm.NewDomainError(dm.ErrInvalidArgument, codes.InvalidArgument)
 		}
 	}
@@ -62,9 +64,22 @@ func CreateRole(ctx context.Context, s store.Store, organizationID, actorID uuid
 	input.ActorPosition = actor.HighestPosition
 	role, err := s.CreateRole(ctx, input)
 	if err != nil {
-		return nil, dm.NewDomainError(err, codes.Internal)
+		return nil, storeRoleError(err, input.Name)
 	}
 	return &role, nil
+}
+
+// storeRoleError maps store errors from role writes to domain errors. A
+// duplicate role name (case-insensitive unique index on lower(name)) is an
+// AlreadyExists naming the role, not an internal error.
+func storeRoleError(err error, name string) error {
+	if errors.Is(err, store.ErrAlreadyExists) {
+		return dm.NewDomainError(
+			fmt.Errorf("a role named %q already exists", name),
+			codes.AlreadyExists,
+		)
+	}
+	return dm.NewDomainError(err, codes.Internal)
 }
 
 // UpdateRole updates a role
@@ -86,7 +101,7 @@ func UpdateRole(ctx context.Context, s store.Store, organizationID, actorID, rol
 	if err != nil {
 		return nil, dm.NewDomainError(err, codes.Internal)
 	}
-	if role.Position >= actor.HighestPosition {
+	if role.Position <= actor.HighestPosition {
 		return nil, dm.NewDomainError(dm.ErrPermissionDenied, codes.PermissionDenied)
 	}
 	if role.IsEveryone && input.Name != nil {
@@ -95,7 +110,11 @@ func UpdateRole(ctx context.Context, s store.Store, organizationID, actorID, rol
 
 	updated, err := s.UpdateRole(ctx, input)
 	if err != nil {
-		return nil, dm.NewDomainError(err, codes.Internal)
+		name := ""
+		if input.Name != nil {
+			name = *input.Name
+		}
+		return nil, storeRoleError(err, name)
 	}
 	return &updated, nil
 }
@@ -122,7 +141,7 @@ func DeleteRole(ctx context.Context, s store.Store, organizationID, actorID, rol
 	if role.IsEveryone {
 		return dm.NewDomainError(dm.ErrInvalidArgument, codes.InvalidArgument)
 	}
-	if role.Position >= actor.HighestPosition {
+	if role.Position <= actor.HighestPosition {
 		return dm.NewDomainError(dm.ErrPermissionDenied, codes.PermissionDenied)
 	}
 

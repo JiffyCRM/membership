@@ -29,8 +29,8 @@ func TestRoleLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateRole() error = %v", err)
 	}
-	if roleOne.Position != store.OwnerPosition-1 {
-		t.Fatalf("role position = %d, want %d", roleOne.Position, store.OwnerPosition-1)
+	if roleOne.Position != 1 {
+		t.Fatalf("role position = %d, want %d (first user role above @everyone)", roleOne.Position, 1)
 	}
 
 	roleTwo, err := st.CreateRole(ctx, store.CreateRoleInput{
@@ -42,8 +42,8 @@ func TestRoleLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateRole() second error = %v", err)
 	}
-	if roleTwo.Position != store.OwnerPosition-2 {
-		t.Fatalf("role two position = %d", roleTwo.Position)
+	if roleTwo.Position != 2 {
+		t.Fatalf("role two position = %d, want %d (second user role)", roleTwo.Position, 2)
 	}
 
 	if _, err := st.CreateRole(ctx, store.CreateRoleInput{

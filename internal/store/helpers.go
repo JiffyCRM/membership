@@ -59,9 +59,12 @@ func scanMemberRow(row rowScanner) (Member, error) {
 }
 
 func highestPosition(roles []Role) int32 {
-	var highest int32
+	if len(roles) == 0 {
+		return EveryonePosition
+	}
+	highest := roles[0].Position
 	for _, role := range roles {
-		if role.Position > highest {
+		if role.Position < highest {
 			highest = role.Position
 		}
 	}

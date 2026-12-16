@@ -2,23 +2,27 @@ package role
 
 import (
 	"context"
+	"errors"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
+	"google.golang.org/grpc/codes"
 
+	dm "github.com/JiffyCRM/membership/internal/domain"
 	"github.com/JiffyCRM/membership/internal/store"
 )
 
 type fakeStoreRole struct {
 	store.Store
 
-	getMemberFn      func(context.Context, uuid.UUID, uuid.UUID) (store.Member, error)
-	getRoleFn        func(context.Context, uuid.UUID, uuid.UUID) (store.Role, error)
-	listRolesFn      func(context.Context, uuid.UUID) ([]store.Role, error)
-	effectiveFn      func(context.Context, uuid.UUID, uuid.UUID) ([]string, error)
-	createRoleFn     func(context.Context, store.CreateRoleInput) (store.Role, error)
-	updateRoleFn     func(context.Context, store.UpdateRoleInput) (store.Role, error)
-	deleteRoleFn     func(context.Context, uuid.UUID, uuid.UUID) error
+	getMemberFn  func(context.Context, uuid.UUID, uuid.UUID) (store.Member, error)
+	getRoleFn    func(context.Context, uuid.UUID, uuid.UUID) (store.Role, error)
+	listRolesFn  func(context.Context, uuid.UUID) ([]store.Role, error)
+	effectiveFn  func(context.Context, uuid.UUID, uuid.UUID) ([]string, error)
+	createRoleFn func(context.Context, store.CreateRoleInput) (store.Role, error)
+	updateRoleFn func(context.Context, store.UpdateRoleInput) (store.Role, error)
+	deleteRoleFn func(context.Context, uuid.UUID, uuid.UUID) error
 }
 
 func (f *fakeStoreRole) GetMember(ctx context.Context, organizationID, internalID uuid.UUID) (store.Member, error) {
@@ -107,10 +111,10 @@ func TestCreateRole(t *testing.T) {
 	setup := &fakeStoreRole{
 		getMemberFn: func(context.Context, uuid.UUID, uuid.UUID) (store.Member, error) {
 			return store.Member{
-				Status:  "active",
-				HighestPosition: 50,
+				Status:          "active",
+				HighestPosition: 10,
 				Roles: []store.Role{
-					{Name: "admin", Position: 50, Permissions: []string{"org.members.read"}},
+					{Name: "admin", Position: 10, Permissions: []string{"org.members.read"}},
 				},
 			}, nil
 		},
@@ -125,8 +129,8 @@ func TestCreateRole(t *testing.T) {
 	input := store.CreateRoleInput{
 		OrganizationID: orgID,
 		Name:           "New Role",
-		Position:       posPtr(10),
-		ActorPosition:  50,
+		Position:       posPtr(50),
+		ActorPosition:  10,
 		Permissions:    []string{"org.members.read"},
 	}
 
@@ -144,7 +148,7 @@ func TestCreateRolePositionTooHigh(t *testing.T) {
 	setup := &fakeStoreRole{
 		getMemberFn: func(context.Context, uuid.UUID, uuid.UUID) (store.Member, error) {
 			return store.Member{
-				Status:  "active",
+				Status:          "active",
 				HighestPosition: 10,
 				Roles: []store.Role{
 					{Name: "admin", Position: 10, Permissions: []string{"org.members.read"}},
@@ -159,7 +163,7 @@ func TestCreateRolePositionTooHigh(t *testing.T) {
 	input := store.CreateRoleInput{
 		OrganizationID: orgID,
 		Name:           "New Role",
-		Position:       posPtr(50),
+		Position:       posPtr(5),
 		ActorPosition:  10,
 		Permissions:    []string{"org.members.read"},
 	}
@@ -173,16 +177,15 @@ func TestCreateRolePositionTooHigh(t *testing.T) {
 	}
 }
 
-func TestDeleteRole(t *testing.T) {
+func TestCreateRoleDuplicateName(t *testing.T) {
 	ctx := context.Background()
 	orgID := uuid.New()
 	userID := uuid.New()
-	roleID := uuid.New()
 
 	setup := &fakeStoreRole{
 		getMemberFn: func(context.Context, uuid.UUID, uuid.UUID) (store.Member, error) {
 			return store.Member{
-				Status:  "active",
+				Status:          "active",
 				HighestPosition: 50,
 				Roles: []store.Role{
 					{Name: "admin", Position: 50, Permissions: []string{"org.members.read"}},
@@ -192,8 +195,54 @@ func TestDeleteRole(t *testing.T) {
 		effectiveFn: func(context.Context, uuid.UUID, uuid.UUID) ([]string, error) {
 			return []string{"org.roles.manage"}, nil
 		},
+		createRoleFn: func(context.Context, store.CreateRoleInput) (store.Role, error) {
+			return store.Role{}, store.ErrAlreadyExists
+		},
+	}
+
+	input := store.CreateRoleInput{
+		OrganizationID: orgID,
+		Name:           "Support",
+		Permissions:    []string{"org.members.read"},
+	}
+
+	_, err := CreateRole(ctx, setup, orgID, userID, input)
+	if err == nil {
+		t.Fatal("CreateRole() expected error, got nil")
+	}
+	var derr dm.DomainError
+	if !errors.As(err, &derr) {
+		t.Fatalf("CreateRole() error = %T, want dm.DomainError", err)
+	}
+	if derr.Code != codes.AlreadyExists {
+		t.Errorf("CreateRole() code = %v, want %v", derr.Code, codes.AlreadyExists)
+	}
+	if !strings.Contains(err.Error(), `"Support"`) {
+		t.Errorf("CreateRole() error = %q, want it to name the duplicate role", err.Error())
+	}
+}
+
+func TestDeleteRole(t *testing.T) {
+	ctx := context.Background()
+	orgID := uuid.New()
+	userID := uuid.New()
+	roleID := uuid.New()
+
+	setup := &fakeStoreRole{
+		getMemberFn: func(context.Context, uuid.UUID, uuid.UUID) (store.Member, error) {
+			return store.Member{
+				Status:          "active",
+				HighestPosition: 10,
+				Roles: []store.Role{
+					{Name: "admin", Position: 10, Permissions: []string{"org.members.read"}},
+				},
+			}, nil
+		},
+		effectiveFn: func(context.Context, uuid.UUID, uuid.UUID) ([]string, error) {
+			return []string{"org.roles.manage"}, nil
+		},
 		getRoleFn: func(context.Context, uuid.UUID, uuid.UUID) (store.Role, error) {
-			return store.Role{Position: 10, IsEveryone: false}, nil
+			return store.Role{Position: 50, IsEveryone: false}, nil
 		},
 		deleteRoleFn: func(context.Context, uuid.UUID, uuid.UUID) error {
 			return nil
@@ -215,7 +264,7 @@ func TestDeleteRoleEveryone(t *testing.T) {
 	setup := &fakeStoreRole{
 		getMemberFn: func(context.Context, uuid.UUID, uuid.UUID) (store.Member, error) {
 			return store.Member{
-				Status:  "active",
+				Status:          "active",
 				HighestPosition: 50,
 				Roles: []store.Role{
 					{Name: "admin", Position: 50, Permissions: []string{"org.members.read"}},
@@ -226,7 +275,7 @@ func TestDeleteRoleEveryone(t *testing.T) {
 			return []string{"org.roles.manage"}, nil
 		},
 		getRoleFn: func(context.Context, uuid.UUID, uuid.UUID) (store.Role, error) {
-			return store.Role{Position: 0, IsEveryone: true}, nil
+			return store.Role{Position: store.EveryonePosition, IsEveryone: true}, nil
 		},
 	}
 

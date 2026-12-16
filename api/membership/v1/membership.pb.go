@@ -847,7 +847,7 @@ type CreateRoleRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	OrganizationId string                 `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
 	Name           string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Position       *int32                 `protobuf:"varint,3,opt,name=position,proto3,oneof" json:"position,omitempty"` // defaults to the highest free position below the caller
+	Position       *int32                 `protobuf:"varint,3,opt,name=position,proto3,oneof" json:"position,omitempty"` // defaults to the lowest free position above @everyone
 	Color          *string                `protobuf:"bytes,4,opt,name=color,proto3,oneof" json:"color,omitempty"`
 	Hoist          *bool                  `protobuf:"varint,5,opt,name=hoist,proto3,oneof" json:"hoist,omitempty"`
 	Mentionable    *bool                  `protobuf:"varint,6,opt,name=mentionable,proto3,oneof" json:"mentionable,omitempty"`

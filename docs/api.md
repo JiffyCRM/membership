@@ -253,7 +253,7 @@ Request:
 | --- | --- | --- |
 | `organization_id` | yes | |
 | `name` | yes | Unique per org, case-insensitive |
-| `position` | no | `1..actorHighest-1`; defaults to the highest free slot |
+| `position` | no | `1..actorHighest-1`; defaults to the lowest free slot above @everyone |
 | `color` | no | `#rrggbb` |
 | `hoist`, `mentionable` | no | Default false |
 | `permissions` | no | Must be known codes held by the caller |

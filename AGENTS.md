@@ -339,8 +339,8 @@ these paths because their own highest position equals the target's.
 - `@everyone` = `0`.
 - `Owner` = `1000000`.
 - Custom roles occupy available positions `1..999999`.
-- `CreateRole` without a position uses the highest free position below the
-  caller's highest role.
+- `CreateRole` without a position uses the lowest free position above
+  @everyone.
 - `ReorderRoles` rewrites positions to `1..N` for the roles the caller can
   manage. It validates that the supplied list is exactly the set of roles
   below the caller’s highest position. The position unique constraint is
