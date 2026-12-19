@@ -28,6 +28,18 @@ type fakeStore struct {
 	createInvitationFn    func(context.Context, store.CreateInvitationInput) (store.Invitation, error)
 	getInvitationFn       func(context.Context, []byte) (store.Invitation, error)
 	acceptInvitationFn    func(context.Context, uuid.UUID, uuid.UUID) (store.Member, error)
+
+	createOrganizationFn func(context.Context, store.CreateOrganizationInput) (store.Organization, error)
+	removeMemberFn       func(context.Context, uuid.UUID, uuid.UUID) error
+	updateMemberStatusFn func(context.Context, uuid.UUID, uuid.UUID, string) (store.Member, error)
+	getRoleFn            func(context.Context, uuid.UUID, uuid.UUID) (store.Role, error)
+	createRoleFn         func(context.Context, store.CreateRoleInput) (store.Role, error)
+	updateRoleFn         func(context.Context, store.UpdateRoleInput) (store.Role, error)
+	deleteRoleFn         func(context.Context, uuid.UUID, uuid.UUID) error
+	listRolesFn          func(context.Context, uuid.UUID) ([]store.Role, error)
+	reorderRolesFn       func(context.Context, uuid.UUID, []uuid.UUID, int32) ([]store.Role, error)
+	assignRolesFn        func(context.Context, uuid.UUID, uuid.UUID, []uuid.UUID, uuid.UUID) (store.Member, error)
+	removeRolesFn        func(context.Context, uuid.UUID, uuid.UUID, []uuid.UUID) (store.Member, error)
 }
 
 func (f *fakeStore) GetMember(ctx context.Context, organizationID, internalID uuid.UUID) (store.Member, error) {
@@ -75,6 +87,94 @@ func (f *fakeStore) GetInvitationByTokenHash(ctx context.Context, tokenHash []by
 func (f *fakeStore) AcceptInvitation(ctx context.Context, invitationID, internalID uuid.UUID) (store.Member, error) {
 	if f.acceptInvitationFn != nil {
 		return f.acceptInvitationFn(ctx, invitationID, internalID)
+	}
+	return store.Member{}, store.ErrNotFound
+}
+
+// CreateOrganization delegates to createOrganizationFn.
+func (f *fakeStore) CreateOrganization(ctx context.Context, input store.CreateOrganizationInput) (store.Organization, error) {
+	if f.createOrganizationFn != nil {
+		return f.createOrganizationFn(ctx, input)
+	}
+	return store.Organization{}, store.ErrNotFound
+}
+
+// RemoveMember delegates to removeMemberFn.
+func (f *fakeStore) RemoveMember(ctx context.Context, organizationID, internalID uuid.UUID) error {
+	if f.removeMemberFn != nil {
+		return f.removeMemberFn(ctx, organizationID, internalID)
+	}
+	return store.ErrNotFound
+}
+
+// UpdateMemberStatus delegates to updateMemberStatusFn.
+func (f *fakeStore) UpdateMemberStatus(ctx context.Context, organizationID, internalID uuid.UUID, status string) (store.Member, error) {
+	if f.updateMemberStatusFn != nil {
+		return f.updateMemberStatusFn(ctx, organizationID, internalID, status)
+	}
+	return store.Member{}, store.ErrNotFound
+}
+
+// GetRole delegates to getRoleFn.
+func (f *fakeStore) GetRole(ctx context.Context, organizationID, roleID uuid.UUID) (store.Role, error) {
+	if f.getRoleFn != nil {
+		return f.getRoleFn(ctx, organizationID, roleID)
+	}
+	return store.Role{}, store.ErrNotFound
+}
+
+// CreateRole delegates to createRoleFn.
+func (f *fakeStore) CreateRole(ctx context.Context, input store.CreateRoleInput) (store.Role, error) {
+	if f.createRoleFn != nil {
+		return f.createRoleFn(ctx, input)
+	}
+	return store.Role{}, store.ErrNotFound
+}
+
+// UpdateRole delegates to updateRoleFn.
+func (f *fakeStore) UpdateRole(ctx context.Context, input store.UpdateRoleInput) (store.Role, error) {
+	if f.updateRoleFn != nil {
+		return f.updateRoleFn(ctx, input)
+	}
+	return store.Role{}, store.ErrNotFound
+}
+
+// DeleteRole delegates to deleteRoleFn.
+func (f *fakeStore) DeleteRole(ctx context.Context, organizationID, roleID uuid.UUID) error {
+	if f.deleteRoleFn != nil {
+		return f.deleteRoleFn(ctx, organizationID, roleID)
+	}
+	return store.ErrNotFound
+}
+
+// ListRoles delegates to listRolesFn.
+func (f *fakeStore) ListRoles(ctx context.Context, organizationID uuid.UUID) ([]store.Role, error) {
+	if f.listRolesFn != nil {
+		return f.listRolesFn(ctx, organizationID)
+	}
+	return nil, store.ErrNotFound
+}
+
+// ReorderRoles delegates to reorderRolesFn.
+func (f *fakeStore) ReorderRoles(ctx context.Context, organizationID uuid.UUID, roleIDs []uuid.UUID, actorPosition int32) ([]store.Role, error) {
+	if f.reorderRolesFn != nil {
+		return f.reorderRolesFn(ctx, organizationID, roleIDs, actorPosition)
+	}
+	return nil, store.ErrNotFound
+}
+
+// AssignRoles delegates to assignRolesFn.
+func (f *fakeStore) AssignRoles(ctx context.Context, organizationID, internalID uuid.UUID, roleIDs []uuid.UUID, assignedBy uuid.UUID) (store.Member, error) {
+	if f.assignRolesFn != nil {
+		return f.assignRolesFn(ctx, organizationID, internalID, roleIDs, assignedBy)
+	}
+	return store.Member{}, store.ErrNotFound
+}
+
+// RemoveRoles delegates to removeRolesFn.
+func (f *fakeStore) RemoveRoles(ctx context.Context, organizationID, internalID uuid.UUID, roleIDs []uuid.UUID) (store.Member, error) {
+	if f.removeRolesFn != nil {
+		return f.removeRolesFn(ctx, organizationID, internalID, roleIDs)
 	}
 	return store.Member{}, store.ErrNotFound
 }

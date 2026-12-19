@@ -37,6 +37,10 @@ const (
 	EmailAssociationManage = "email.association.manage"
 	EmailSensitivityManage = "email.sensitivity.manage"
 	EmailSensitiveRead     = "email.sensitive.read"
+
+	// Log service permissions (owned by the log service, registered here
+	// so roles can reference them).
+	LogRead = "log.read"
 )
 
 // Everyone is the set of permissions seeded on the @everyone role at

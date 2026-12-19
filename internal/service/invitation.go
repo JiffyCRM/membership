@@ -13,10 +13,10 @@ import (
 	"google.golang.org/protobuf/types/known/emptypb"
 
 	membershipv1 "github.com/JiffyCRM/membership/api/membership/v1"
+	dm "github.com/JiffyCRM/membership/internal/domain"
 	"github.com/JiffyCRM/membership/internal/hash"
 	"github.com/JiffyCRM/membership/internal/identitylink"
 	"github.com/JiffyCRM/membership/internal/permission"
-	dm "github.com/JiffyCRM/membership/internal/domain"
 	"github.com/JiffyCRM/membership/internal/store"
 )
 

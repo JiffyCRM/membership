@@ -234,12 +234,18 @@ service MembershipService {
 | `email.association.manage` | Create and remove email-to-CRM-record associations |
 | `email.sensitivity.manage` | Manage message sensitivity and sensitive email addresses |
 | `email.sensitive.read` | Read sensitive emails, subject to all other access restrictions |
+| `log.read` | View the organization audit log |
 
 `@everyone` is seeded with the read permissions:
 `org.organization.read`, `org.members.read`, `org.roles.read`.
 
 Email permissions are not seeded to `@everyone` by default. The `Owner` role
 needs no change because it holds `*`.
+
+The `log.read` permission is likewise not seeded to `@everyone` by default;
+the `Owner` role needs no change because its reserved `*` expands to it at
+read time. Like every other code, `log.read` is granted to custom roles only
+through the normal role-assignment APIs, never through `*` assignment.
 
 When a new permission code is added:
 
@@ -424,6 +430,7 @@ example `api/proto/identity/v1/identity.proto`).
 | `DATABASE_URL` | required | Dedicated `membership` database |
 | `INVITATION_HMAC_SECRET` | required | At least 32 bytes |
 | `IDENTITY_LINK_ADDR` | `localhost:50051` | gRPC address of identity-link |
+| `LOG_ADDR` | `localhost:50056` | gRPC address of log (audit `AppendLog` after successful mutations) |
 | `GRPC_PORT` | `50052` | This service's gRPC port |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
 
@@ -459,6 +466,7 @@ Local Compose maps Postgres to `127.0.0.1:5434`.
 | Service | Relationship |
 | --- | --- |
 | `identity-link` | Source of `internal_id`. Called only for email → ID resolution during invitations. |
+| `log` | Audit sink. Called with `AppendLog` after successful create-organization, remove-member, role mutations, and role assignments; best-effort/async, failures never fail the completed action. |
 | `user` | Owns user profiles (name, avatar, soft delete). This service stores only `internal_id`. |
 | `ui` | Calls this service server-side; forwards `x-user-id` from the JWT session. |
 | `overview` | Owns the shared Compose stack and service catalog. |

@@ -84,13 +84,13 @@ func TestCheckPermission(t *testing.T) {
 	userID := uuid.New()
 
 	tests := []struct {
-		name   string
-		setup  *fakeStorePerm
-		code   string
-		want   bool
+		name  string
+		setup *fakeStorePerm
+		code  string
+		want  bool
 	}{
 		{
-			name:   "has permission",
+			name: "has permission",
 			setup: &fakeStorePerm{
 				effectiveFn: func(context.Context, uuid.UUID, uuid.UUID) ([]string, error) {
 					return []string{"org.members.read"}, nil
@@ -100,7 +100,7 @@ func TestCheckPermission(t *testing.T) {
 			want: true,
 		},
 		{
-			name:   "missing permission",
+			name: "missing permission",
 			setup: &fakeStorePerm{
 				effectiveFn: func(context.Context, uuid.UUID, uuid.UUID) ([]string, error) {
 					return []string{"org.members.read"}, nil

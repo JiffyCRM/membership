@@ -35,16 +35,11 @@ func (s *Postgres) CreateRole(ctx context.Context, input CreateRoleInput) (Role,
 	// @everyone is fixed at 1000000 (lowest rank).
 	// New roles get the next sequential integer: count of existing user roles + 1,
 	// so the number always increases by 1 without renumbering existing roles.
-	var userRoleCount int32 = 0
-	rows, err := tx.Query(ctx, "SELECT COUNT(*) FROM role WHERE organization_id = $1 AND position < 1000000", input.OrganizationID)
-	if err != nil {
-		return Role{}, err
-	}
-	defer rows.Close()
-	if rows.Next() {
-		if err := rows.Scan(&userRoleCount); err != nil {
-			return Role{}, err
-		}
+	// QueryRow reads the single COUNT row and releases the connection, so the
+	// following inserts on this transaction are not blocked by an open rows set.
+	var userRoleCount int32
+	if err := tx.QueryRow(ctx, query("role_user_count"), input.OrganizationID).Scan(&userRoleCount); err != nil {
+		return Role{}, fmt.Errorf("count user roles: %w", err)
 	}
 	position := userRoleCount + 1
 

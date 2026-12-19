@@ -58,5 +58,6 @@ func (s *MembershipService) ReorderRoles(ctx context.Context, req *membershipv1.
 		return nil, s.mapStoreError("ReorderRoles", err)
 	}
 	dm.PermissionCache.Invalidate(organizationID.String())
+	s.auditReorderRoles(ctx, userID, organizationID, req.GetIsAgentic())
 	return &membershipv1.ListRolesResponse{Roles: rolesToProto(updated)}, nil
 }

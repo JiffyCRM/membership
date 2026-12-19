@@ -64,7 +64,7 @@ WHERE role_id = $1;
 -- name: role_list_manageable_ids
 SELECT role_id
 FROM role
-WHERE organization_id = $1 AND position > 0 AND position < $2
+WHERE organization_id = $1 AND position > $2 AND position < 1000000
 ORDER BY position;
 
 -- name: role_positions_occupied
@@ -88,6 +88,11 @@ WHERE r.organization_id = $1 AND r.role_id = v.role_id;
 SELECT COUNT(*)
 FROM role
 WHERE organization_id = $1 AND role_id = ANY($2) AND is_everyone = false;
+
+-- name: role_user_count
+SELECT COUNT(*)
+FROM role
+WHERE organization_id = $1 AND position > 0 AND position < 1000000;
 
 -- name: role_permissions_list
 SELECT rp.role_id, p.code

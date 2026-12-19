@@ -15,10 +15,10 @@ import (
 type fakeStoreInvitation struct {
 	store.Store
 
-	createFn   func(context.Context, store.CreateInvitationInput) (store.Invitation, error)
-	acceptFn   func(context.Context, uuid.UUID, uuid.UUID) (store.Member, error)
-	listFn     func(context.Context, uuid.UUID, string) ([]store.Invitation, error)
-	revokeFn   func(context.Context, uuid.UUID, uuid.UUID) error
+	createFn func(context.Context, store.CreateInvitationInput) (store.Invitation, error)
+	acceptFn func(context.Context, uuid.UUID, uuid.UUID) (store.Member, error)
+	listFn   func(context.Context, uuid.UUID, string) ([]store.Invitation, error)
+	revokeFn func(context.Context, uuid.UUID, uuid.UUID) error
 }
 
 func (f *fakeStoreInvitation) CreateInvitation(ctx context.Context, input store.CreateInvitationInput) (store.Invitation, error) {

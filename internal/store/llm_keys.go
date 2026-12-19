@@ -11,7 +11,7 @@ import (
 )
 
 var (
-	ErrLLMKeyNotFound      = errors.New("LLM provider key not found")
+	ErrLLMKeyNotFound        = errors.New("LLM provider key not found")
 	ErrMemberWrapperNotFound = errors.New("member key wrapper not found")
 )
 

@@ -8,8 +8,9 @@ import (
 	"google.golang.org/grpc/status"
 
 	membershipv1 "github.com/JiffyCRM/membership/api/membership/v1"
-	"github.com/JiffyCRM/membership/internal/permission"
+	"github.com/JiffyCRM/membership/internal/audit"
 	dm "github.com/JiffyCRM/membership/internal/domain"
+	"github.com/JiffyCRM/membership/internal/permission"
 	"github.com/JiffyCRM/membership/internal/store"
 )
 
@@ -76,6 +77,7 @@ func (s *MembershipService) AssignRoles(ctx context.Context, req *membershipv1.A
 		return nil, s.mapStoreError("AssignRoles", err)
 	}
 	dm.PermissionCache.Invalidate(organizationID.String())
+	s.auditRoleAssignment(ctx, userID, organizationID, audit.EventAssignRoles, roleIDs, internalID, req.GetIsAgentic())
 	return memberToProto(member), nil
 }
 
@@ -139,5 +141,6 @@ func (s *MembershipService) RemoveRoles(ctx context.Context, req *membershipv1.R
 		return nil, s.mapStoreError("RemoveRoles", err)
 	}
 	dm.PermissionCache.Invalidate(organizationID.String())
+	s.auditRoleAssignment(ctx, userID, organizationID, audit.EventRemoveRoles, roleIDs, internalID, req.GetIsAgentic())
 	return memberToProto(member), nil
 }

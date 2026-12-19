@@ -110,7 +110,8 @@ func (x *Organization) GetUpdatedAt() *timestamppb.Timestamp {
 type CreateOrganizationRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Slug          string                 `protobuf:"bytes,2,opt,name=slug,proto3" json:"slug,omitempty"` // optional; normalized to lowercase
+	Slug          string                 `protobuf:"bytes,2,opt,name=slug,proto3" json:"slug,omitempty"`                             // optional; normalized to lowercase
+	IsAgentic     bool                   `protobuf:"varint,3,opt,name=is_agentic,json=isAgentic,proto3" json:"is_agentic,omitempty"` // set true by the agent service; UI leaves false
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -157,6 +158,13 @@ func (x *CreateOrganizationRequest) GetSlug() string {
 		return x.Slug
 	}
 	return ""
+}
+
+func (x *CreateOrganizationRequest) GetIsAgentic() bool {
+	if x != nil {
+		return x.IsAgentic
+	}
+	return false
 }
 
 type GetOrganizationRequest struct {
@@ -735,6 +743,7 @@ type RemoveMemberRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	OrganizationId string                 `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
 	InternalId     string                 `protobuf:"bytes,2,opt,name=internal_id,json=internalId,proto3" json:"internal_id,omitempty"`
+	IsAgentic      bool                   `protobuf:"varint,3,opt,name=is_agentic,json=isAgentic,proto3" json:"is_agentic,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -781,6 +790,13 @@ func (x *RemoveMemberRequest) GetInternalId() string {
 		return x.InternalId
 	}
 	return ""
+}
+
+func (x *RemoveMemberRequest) GetIsAgentic() bool {
+	if x != nil {
+		return x.IsAgentic
+	}
+	return false
 }
 
 type UpdateMemberStatusRequest struct {
@@ -852,6 +868,7 @@ type CreateRoleRequest struct {
 	Hoist          *bool                  `protobuf:"varint,5,opt,name=hoist,proto3,oneof" json:"hoist,omitempty"`
 	Mentionable    *bool                  `protobuf:"varint,6,opt,name=mentionable,proto3,oneof" json:"mentionable,omitempty"`
 	Permissions    []string               `protobuf:"bytes,7,rep,name=permissions,proto3" json:"permissions,omitempty"`
+	IsAgentic      bool                   `protobuf:"varint,8,opt,name=is_agentic,json=isAgentic,proto3" json:"is_agentic,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -935,6 +952,13 @@ func (x *CreateRoleRequest) GetPermissions() []string {
 	return nil
 }
 
+func (x *CreateRoleRequest) GetIsAgentic() bool {
+	if x != nil {
+		return x.IsAgentic
+	}
+	return false
+}
+
 type UpdateRoleRequest struct {
 	state              protoimpl.MessageState `protogen:"open.v1"`
 	OrganizationId     string                 `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
@@ -945,6 +969,7 @@ type UpdateRoleRequest struct {
 	Mentionable        *bool                  `protobuf:"varint,6,opt,name=mentionable,proto3,oneof" json:"mentionable,omitempty"`
 	Permissions        []string               `protobuf:"bytes,7,rep,name=permissions,proto3" json:"permissions,omitempty"`
 	ReplacePermissions bool                   `protobuf:"varint,8,opt,name=replace_permissions,json=replacePermissions,proto3" json:"replace_permissions,omitempty"` // when true, permissions replaces the role's set
+	IsAgentic          bool                   `protobuf:"varint,9,opt,name=is_agentic,json=isAgentic,proto3" json:"is_agentic,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -1035,10 +1060,18 @@ func (x *UpdateRoleRequest) GetReplacePermissions() bool {
 	return false
 }
 
+func (x *UpdateRoleRequest) GetIsAgentic() bool {
+	if x != nil {
+		return x.IsAgentic
+	}
+	return false
+}
+
 type DeleteRoleRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	OrganizationId string                 `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
 	RoleId         string                 `protobuf:"bytes,2,opt,name=role_id,json=roleId,proto3" json:"role_id,omitempty"`
+	IsAgentic      bool                   `protobuf:"varint,3,opt,name=is_agentic,json=isAgentic,proto3" json:"is_agentic,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -1085,6 +1118,13 @@ func (x *DeleteRoleRequest) GetRoleId() string {
 		return x.RoleId
 	}
 	return ""
+}
+
+func (x *DeleteRoleRequest) GetIsAgentic() bool {
+	if x != nil {
+		return x.IsAgentic
+	}
+	return false
 }
 
 type ListRolesRequest struct {
@@ -1178,9 +1218,11 @@ func (x *ListRolesResponse) GetRoles() []*Role {
 type ReorderRolesRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	OrganizationId string                 `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
-	// Desired order, lowest first. Must contain every role below the caller's
-	// highest role, excluding @everyone.
+	// Desired top-to-bottom order: the first ID is assigned the lowest position
+	// number (highest rank, just below Owner). Must contain every role below the
+	// caller's highest role, excluding @everyone.
 	RoleIds       []string `protobuf:"bytes,2,rep,name=role_ids,json=roleIds,proto3" json:"role_ids,omitempty"`
+	IsAgentic     bool     `protobuf:"varint,3,opt,name=is_agentic,json=isAgentic,proto3" json:"is_agentic,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1229,11 +1271,19 @@ func (x *ReorderRolesRequest) GetRoleIds() []string {
 	return nil
 }
 
+func (x *ReorderRolesRequest) GetIsAgentic() bool {
+	if x != nil {
+		return x.IsAgentic
+	}
+	return false
+}
+
 type AssignRolesRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	OrganizationId string                 `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
 	InternalId     string                 `protobuf:"bytes,2,opt,name=internal_id,json=internalId,proto3" json:"internal_id,omitempty"`
 	RoleIds        []string               `protobuf:"bytes,3,rep,name=role_ids,json=roleIds,proto3" json:"role_ids,omitempty"`
+	IsAgentic      bool                   `protobuf:"varint,4,opt,name=is_agentic,json=isAgentic,proto3" json:"is_agentic,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -1289,11 +1339,19 @@ func (x *AssignRolesRequest) GetRoleIds() []string {
 	return nil
 }
 
+func (x *AssignRolesRequest) GetIsAgentic() bool {
+	if x != nil {
+		return x.IsAgentic
+	}
+	return false
+}
+
 type RemoveRolesRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	OrganizationId string                 `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
 	InternalId     string                 `protobuf:"bytes,2,opt,name=internal_id,json=internalId,proto3" json:"internal_id,omitempty"`
 	RoleIds        []string               `protobuf:"bytes,3,rep,name=role_ids,json=roleIds,proto3" json:"role_ids,omitempty"`
+	IsAgentic      bool                   `protobuf:"varint,4,opt,name=is_agentic,json=isAgentic,proto3" json:"is_agentic,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -1347,6 +1405,13 @@ func (x *RemoveRolesRequest) GetRoleIds() []string {
 		return x.RoleIds
 	}
 	return nil
+}
+
+func (x *RemoveRolesRequest) GetIsAgentic() bool {
+	if x != nil {
+		return x.IsAgentic
+	}
+	return false
 }
 
 type Permission struct {
@@ -2282,10 +2347,12 @@ const file_membership_v1_membership_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"C\n" +
+	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"b\n" +
 	"\x19CreateOrganizationRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
-	"\x04slug\x18\x02 \x01(\tR\x04slug\"A\n" +
+	"\x04slug\x18\x02 \x01(\tR\x04slug\x12\x1d\n" +
+	"\n" +
+	"is_agentic\x18\x03 \x01(\bR\tisAgentic\"A\n" +
 	"\x16GetOrganizationRequest\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\"\xb0\x01\n" +
 	"\x19UpdateOrganizationRequest\x12'\n" +
@@ -2337,16 +2404,18 @@ const file_membership_v1_membership_proto_rawDesc = "" +
 	"\x10GetMemberRequest\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x1f\n" +
 	"\vinternal_id\x18\x02 \x01(\tR\n" +
-	"internalId\"_\n" +
+	"internalId\"~\n" +
 	"\x13RemoveMemberRequest\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x1f\n" +
 	"\vinternal_id\x18\x02 \x01(\tR\n" +
-	"internalId\"}\n" +
+	"internalId\x12\x1d\n" +
+	"\n" +
+	"is_agentic\x18\x03 \x01(\bR\tisAgentic\"}\n" +
 	"\x19UpdateMemberStatusRequest\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x1f\n" +
 	"\vinternal_id\x18\x02 \x01(\tR\n" +
 	"internalId\x12\x16\n" +
-	"\x06status\x18\x03 \x01(\tR\x06status\"\xa1\x02\n" +
+	"\x06status\x18\x03 \x01(\tR\x06status\"\xc0\x02\n" +
 	"\x11CreateRoleRequest\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1f\n" +
@@ -2354,11 +2423,13 @@ const file_membership_v1_membership_proto_rawDesc = "" +
 	"\x05color\x18\x04 \x01(\tH\x01R\x05color\x88\x01\x01\x12\x19\n" +
 	"\x05hoist\x18\x05 \x01(\bH\x02R\x05hoist\x88\x01\x01\x12%\n" +
 	"\vmentionable\x18\x06 \x01(\bH\x03R\vmentionable\x88\x01\x01\x12 \n" +
-	"\vpermissions\x18\a \x03(\tR\vpermissionsB\v\n" +
+	"\vpermissions\x18\a \x03(\tR\vpermissions\x12\x1d\n" +
+	"\n" +
+	"is_agentic\x18\b \x01(\bR\tisAgenticB\v\n" +
 	"\t_positionB\b\n" +
 	"\x06_colorB\b\n" +
 	"\x06_hoistB\x0e\n" +
-	"\f_mentionable\"\xcb\x02\n" +
+	"\f_mentionable\"\xea\x02\n" +
 	"\x11UpdateRoleRequest\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x17\n" +
 	"\arole_id\x18\x02 \x01(\tR\x06roleId\x12\x17\n" +
@@ -2367,31 +2438,41 @@ const file_membership_v1_membership_proto_rawDesc = "" +
 	"\x05hoist\x18\x05 \x01(\bH\x02R\x05hoist\x88\x01\x01\x12%\n" +
 	"\vmentionable\x18\x06 \x01(\bH\x03R\vmentionable\x88\x01\x01\x12 \n" +
 	"\vpermissions\x18\a \x03(\tR\vpermissions\x12/\n" +
-	"\x13replace_permissions\x18\b \x01(\bR\x12replacePermissionsB\a\n" +
+	"\x13replace_permissions\x18\b \x01(\bR\x12replacePermissions\x12\x1d\n" +
+	"\n" +
+	"is_agentic\x18\t \x01(\bR\tisAgenticB\a\n" +
 	"\x05_nameB\b\n" +
 	"\x06_colorB\b\n" +
 	"\x06_hoistB\x0e\n" +
-	"\f_mentionable\"U\n" +
+	"\f_mentionable\"t\n" +
 	"\x11DeleteRoleRequest\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x17\n" +
-	"\arole_id\x18\x02 \x01(\tR\x06roleId\";\n" +
+	"\arole_id\x18\x02 \x01(\tR\x06roleId\x12\x1d\n" +
+	"\n" +
+	"is_agentic\x18\x03 \x01(\bR\tisAgentic\";\n" +
 	"\x10ListRolesRequest\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\">\n" +
 	"\x11ListRolesResponse\x12)\n" +
-	"\x05roles\x18\x01 \x03(\v2\x13.membership.v1.RoleR\x05roles\"Y\n" +
+	"\x05roles\x18\x01 \x03(\v2\x13.membership.v1.RoleR\x05roles\"x\n" +
 	"\x13ReorderRolesRequest\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x19\n" +
-	"\brole_ids\x18\x02 \x03(\tR\aroleIds\"y\n" +
+	"\brole_ids\x18\x02 \x03(\tR\aroleIds\x12\x1d\n" +
+	"\n" +
+	"is_agentic\x18\x03 \x01(\bR\tisAgentic\"\x98\x01\n" +
 	"\x12AssignRolesRequest\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x1f\n" +
 	"\vinternal_id\x18\x02 \x01(\tR\n" +
 	"internalId\x12\x19\n" +
-	"\brole_ids\x18\x03 \x03(\tR\aroleIds\"y\n" +
+	"\brole_ids\x18\x03 \x03(\tR\aroleIds\x12\x1d\n" +
+	"\n" +
+	"is_agentic\x18\x04 \x01(\bR\tisAgentic\"\x98\x01\n" +
 	"\x12RemoveRolesRequest\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x1f\n" +
 	"\vinternal_id\x18\x02 \x01(\tR\n" +
 	"internalId\x12\x19\n" +
-	"\brole_ids\x18\x03 \x03(\tR\aroleIds\"g\n" +
+	"\brole_ids\x18\x03 \x03(\tR\aroleIds\x12\x1d\n" +
+	"\n" +
+	"is_agentic\x18\x04 \x01(\bR\tisAgentic\"g\n" +
 	"\n" +
 	"Permission\x12#\n" +
 	"\rpermission_id\x18\x01 \x01(\tR\fpermissionId\x12\x12\n" +

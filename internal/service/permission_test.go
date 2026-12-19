@@ -24,7 +24,7 @@ func TestCheckPermissionUsesCacheAndInvalidates(t *testing.T) {
 			return []string{permission.MembersRead}, nil
 		},
 	}
-	svc := New(fake, testHasher(t), &fakeIdentities{}, testLogger())
+	svc := New(fake, testHasher(t), &fakeIdentities{}, &fakeAudit{}, testLogger())
 	ctx := contextForUser(t, userID)
 
 	resp, err := svc.CheckPermission(ctx, &membershipv1.CheckPermissionRequest{
@@ -76,7 +76,7 @@ func TestCheckPermissionsReportsMissing(t *testing.T) {
 			return []string{permission.MembersRead, permission.RolesRead}, nil
 		},
 	}
-	svc := New(fake, testHasher(t), &fakeIdentities{}, testLogger())
+	svc := New(fake, testHasher(t), &fakeIdentities{}, &fakeAudit{}, testLogger())
 	ctx := contextForUser(t, userID)
 
 	resp, err := svc.CheckPermissions(ctx, &membershipv1.CheckPermissionsRequest{
@@ -117,7 +117,7 @@ func TestGetEffectivePermissionsTargetOverride(t *testing.T) {
 			return []string{permission.MembersRead}, nil
 		},
 	}
-	svc := New(fake, testHasher(t), &fakeIdentities{}, testLogger())
+	svc := New(fake, testHasher(t), &fakeIdentities{}, &fakeAudit{}, testLogger())
 	ctx := contextForUser(t, callerID)
 
 	resp, err := svc.GetEffectivePermissions(ctx, &membershipv1.GetEffectivePermissionsRequest{
@@ -133,7 +133,7 @@ func TestGetEffectivePermissionsTargetOverride(t *testing.T) {
 }
 
 func TestCurrentUserRequired(t *testing.T) {
-	svc := New(&fakeStore{}, testHasher(t), &fakeIdentities{}, testLogger())
+	svc := New(&fakeStore{}, testHasher(t), &fakeIdentities{}, &fakeAudit{}, testLogger())
 	_, err := svc.CheckPermission(context.Background(), &membershipv1.CheckPermissionRequest{
 		OrganizationId: uuid.NewString(),
 		Permission:     permission.MembersRead,

@@ -48,7 +48,7 @@ func TestCreateInvitationDefaultsAndHashesEmail(t *testing.T) {
 			}, nil
 		},
 	}
-	svc := New(fake, testHasher(t), &fakeIdentities{}, testLogger())
+	svc := New(fake, testHasher(t), &fakeIdentities{}, &fakeAudit{}, testLogger())
 	ctx := contextForUser(t, actorID)
 
 	resp, err := svc.CreateInvitation(ctx, &membershipv1.CreateInvitationRequest{
@@ -105,7 +105,7 @@ func TestCreateInvitationRejectsExistingMember(t *testing.T) {
 			return existingID, nil
 		},
 	}
-	svc := New(fake, testHasher(t), identities, testLogger())
+	svc := New(fake, testHasher(t), identities, &fakeAudit{}, testLogger())
 	ctx := contextForUser(t, actorID)
 
 	_, err := svc.CreateInvitation(ctx, &membershipv1.CreateInvitationRequest{
@@ -159,7 +159,7 @@ func TestAcceptInvitation(t *testing.T) {
 			return userID, nil
 		},
 	}
-	svc := New(fake, hasher, identities, testLogger())
+	svc := New(fake, hasher, identities, &fakeAudit{}, testLogger())
 	ctx := contextForUser(t, userID)
 
 	member, err := svc.AcceptInvitation(ctx, &membershipv1.AcceptInvitationRequest{
@@ -203,7 +203,7 @@ func TestAcceptInvitationRejectsNonPending(t *testing.T) {
 			}, nil
 		},
 	}
-	svc := New(fake, hasher, &fakeIdentities{}, testLogger())
+	svc := New(fake, hasher, &fakeIdentities{}, &fakeAudit{}, testLogger())
 	ctx := contextForUser(t, userID)
 
 	if _, err := svc.AcceptInvitation(ctx, &membershipv1.AcceptInvitationRequest{Token: token}); status.Code(err) != codes.FailedPrecondition {

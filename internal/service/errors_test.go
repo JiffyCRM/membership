@@ -11,7 +11,7 @@ import (
 )
 
 func TestMapStoreErrors(t *testing.T) {
-	svc := New(&fakeStore{}, testHasher(t), &fakeIdentities{}, testLogger())
+	svc := New(&fakeStore{}, testHasher(t), &fakeIdentities{}, &fakeAudit{}, testLogger())
 	tests := []struct {
 		err  error
 		code codes.Code

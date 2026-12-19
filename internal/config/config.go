@@ -11,6 +11,7 @@ import (
 const (
 	defaultGRPCPort     = 50052
 	defaultIdentityLink = "localhost:50051"
+	defaultLogAddr      = "localhost:50056"
 	minSecretLength     = 32
 )
 
@@ -18,6 +19,7 @@ type Config struct {
 	DatabaseURL          string
 	InvitationHMACSecret []byte
 	IdentityLinkAddr     string
+	LogAddr              string
 	GRPCPort             int
 	LogLevel             slog.Level
 }
@@ -38,6 +40,11 @@ func Load() (Config, error) {
 		identityLinkAddr = defaultIdentityLink
 	}
 
+	logAddr := strings.TrimSpace(os.Getenv("LOG_ADDR"))
+	if logAddr == "" {
+		logAddr = defaultLogAddr
+	}
+
 	port := defaultGRPCPort
 	if rawPort := strings.TrimSpace(os.Getenv("GRPC_PORT")); rawPort != "" {
 		parsed, err := strconv.Atoi(rawPort)
@@ -56,6 +63,7 @@ func Load() (Config, error) {
 		DatabaseURL:          databaseURL,
 		InvitationHMACSecret: []byte(secret),
 		IdentityLinkAddr:     identityLinkAddr,
+		LogAddr:              logAddr,
 		GRPCPort:             port,
 		LogLevel:             level,
 	}, nil
@@ -63,8 +71,9 @@ func Load() (Config, error) {
 
 func (c Config) String() string {
 	return fmt.Sprintf(
-		"Config{DatabaseURL:<redacted>, InvitationHMACSecret:<redacted>, IdentityLinkAddr:%s, GRPCPort:%d, LogLevel:%s}",
+		"Config{DatabaseURL:<redacted>, InvitationHMACSecret:<redacted>, IdentityLinkAddr:%s, LogAddr:%s, GRPCPort:%d, LogLevel:%s}",
 		c.IdentityLinkAddr,
+		c.LogAddr,
 		c.GRPCPort,
 		c.LogLevel,
 	)

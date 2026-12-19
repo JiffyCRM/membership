@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/JiffyCRM/membership/internal/audit"
 	"github.com/JiffyCRM/membership/internal/config"
 	"github.com/JiffyCRM/membership/internal/hash"
 	"github.com/JiffyCRM/membership/internal/identitylink"
@@ -70,8 +71,16 @@ func run() error {
 		_ = identities.Close()
 	}()
 
+	auditClient, err := audit.New(cfg.LogAddr)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		_ = auditClient.Close()
+	}()
+
 	st := store.NewPostgres(pool)
-	membershipService := service.New(st, hasher, identities, logger)
+	membershipService := service.New(st, hasher, identities, auditClient, logger)
 	grpcServer, healthServer := server.NewGRPCServer(membershipService, logger)
 
 	listener, err := net.Listen("tcp", fmt.Sprintf(":%d", cfg.GRPCPort))
@@ -91,6 +100,7 @@ func run() error {
 	logger.Info("membership gRPC server started",
 		"port", cfg.GRPCPort,
 		"identity_link_addr", cfg.IdentityLinkAddr,
+		"log_addr", cfg.LogAddr,
 		"version", version.Version,
 	)
 

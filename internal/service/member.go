@@ -103,6 +103,7 @@ func (s *MembershipService) RemoveMember(ctx context.Context, req *membershipv1.
 		return nil, s.mapDomainError(err)
 	}
 	dm.PermissionCache.Invalidate(organizationID.String())
+	s.auditRemoveMember(ctx, userID, organizationID, internalID, req.GetIsAgentic())
 	return &emptypb.Empty{}, nil
 }
 

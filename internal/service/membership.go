@@ -10,8 +10,8 @@ import (
 	"google.golang.org/grpc/status"
 
 	membershipv1 "github.com/JiffyCRM/membership/api/membership/v1"
-	dm "github.com/JiffyCRM/membership/internal/domain"
 	"github.com/JiffyCRM/membership/internal/auth"
+	dm "github.com/JiffyCRM/membership/internal/domain"
 	"github.com/JiffyCRM/membership/internal/hash"
 	"github.com/JiffyCRM/membership/internal/store"
 )
@@ -26,14 +26,16 @@ type MembershipService struct {
 	store      store.Store
 	hasher     *hash.Hasher
 	identities IdentityResolver
+	audit      AuditLogger
 	logger     *slog.Logger
 }
 
-func New(st store.Store, hasher *hash.Hasher, identities IdentityResolver, logger *slog.Logger) *MembershipService {
+func New(st store.Store, hasher *hash.Hasher, identities IdentityResolver, auditLogger AuditLogger, logger *slog.Logger) *MembershipService {
 	return &MembershipService{
 		store:      st,
 		hasher:     hasher,
 		identities: identities,
+		audit:      auditLogger,
 		logger:     logger,
 	}
 }

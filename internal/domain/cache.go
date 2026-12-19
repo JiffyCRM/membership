@@ -7,9 +7,9 @@ import (
 
 // permissionCache caches effective permissions per (organization, user)
 type permissionCache struct {
-	mu      sync.RWMutex
-	items   map[string]cachedSet
-	ttl     time.Duration
+	mu    sync.RWMutex
+	items map[string]cachedSet
+	ttl   time.Duration
 }
 
 type cachedSet struct {

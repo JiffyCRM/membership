@@ -27,6 +27,7 @@ func TestLoadDefaults(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://example")
 	t.Setenv("INVITATION_HMAC_SECRET", strings.Repeat("s", 32))
 	t.Setenv("IDENTITY_LINK_ADDR", "")
+	t.Setenv("LOG_ADDR", "")
 	t.Setenv("GRPC_PORT", "")
 	t.Setenv("LOG_LEVEL", "")
 
@@ -40,6 +41,9 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.IdentityLinkAddr != defaultIdentityLink {
 		t.Fatalf("IdentityLinkAddr = %q, want %q", cfg.IdentityLinkAddr, defaultIdentityLink)
 	}
+	if cfg.LogAddr != defaultLogAddr {
+		t.Fatalf("LogAddr = %q, want %q", cfg.LogAddr, defaultLogAddr)
+	}
 	if len(cfg.InvitationHMACSecret) != 32 {
 		t.Fatalf("secret length = %d, want 32", len(cfg.InvitationHMACSecret))
 	}
@@ -52,6 +56,7 @@ func TestLoadCustomValues(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://example")
 	t.Setenv("INVITATION_HMAC_SECRET", strings.Repeat("s", 32))
 	t.Setenv("IDENTITY_LINK_ADDR", "identity-link:50051")
+	t.Setenv("LOG_ADDR", "log:50056")
 	t.Setenv("GRPC_PORT", "7000")
 	t.Setenv("LOG_LEVEL", "debug")
 
@@ -64,6 +69,9 @@ func TestLoadCustomValues(t *testing.T) {
 	}
 	if cfg.IdentityLinkAddr != "identity-link:50051" {
 		t.Fatalf("IdentityLinkAddr = %q", cfg.IdentityLinkAddr)
+	}
+	if cfg.LogAddr != "log:50056" {
+		t.Fatalf("LogAddr = %q", cfg.LogAddr)
 	}
 }
 

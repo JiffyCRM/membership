@@ -8,6 +8,7 @@ import (
 	"google.golang.org/protobuf/types/known/emptypb"
 
 	membershipv1 "github.com/JiffyCRM/membership/api/membership/v1"
+	"github.com/JiffyCRM/membership/internal/audit"
 	dm "github.com/JiffyCRM/membership/internal/domain"
 	dmrole "github.com/JiffyCRM/membership/internal/domain/role"
 	perm "github.com/JiffyCRM/membership/internal/permission"
@@ -61,6 +62,7 @@ func (s *MembershipService) CreateRole(ctx context.Context, req *membershipv1.Cr
 	if err != nil {
 		return nil, s.mapDomainError(err)
 	}
+	s.auditRoleEvent(ctx, userID, organizationID, audit.EventCreateRole, role.ID, req.GetIsAgentic())
 	return roleToProto(*role), nil
 }
 
@@ -107,6 +109,7 @@ func (s *MembershipService) UpdateRole(ctx context.Context, req *membershipv1.Up
 	if err != nil {
 		return nil, s.mapDomainError(err)
 	}
+	s.auditRoleEvent(ctx, userID, organizationID, audit.EventUpdateRole, updated.ID, req.GetIsAgentic())
 	return roleToProto(*updated), nil
 }
 
@@ -142,5 +145,6 @@ func (s *MembershipService) DeleteRole(ctx context.Context, req *membershipv1.De
 		return nil, s.mapDomainError(err)
 	}
 	dm.PermissionCache.Invalidate(organizationID.String())
+	s.auditRoleEvent(ctx, userID, organizationID, audit.EventDeleteRole, roleID, req.GetIsAgentic())
 	return &emptypb.Empty{}, nil
 }

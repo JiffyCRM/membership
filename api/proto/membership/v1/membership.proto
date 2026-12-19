@@ -65,6 +65,7 @@ message Organization {
 message CreateOrganizationRequest {
   string name = 1;
   string slug = 2; // optional; normalized to lowercase
+  bool is_agentic = 3; // set true by the agent service; UI leaves false
 }
 
 message GetOrganizationRequest {
@@ -131,6 +132,7 @@ message GetMemberRequest {
 message RemoveMemberRequest {
   string organization_id = 1;
   string internal_id = 2;
+  bool is_agentic = 3;
 }
 
 message UpdateMemberStatusRequest {
@@ -147,6 +149,7 @@ message CreateRoleRequest {
   optional bool hoist = 5;
   optional bool mentionable = 6;
   repeated string permissions = 7;
+  bool is_agentic = 8;
 }
 
 message UpdateRoleRequest {
@@ -158,11 +161,13 @@ message UpdateRoleRequest {
   optional bool mentionable = 6;
   repeated string permissions = 7;
   bool replace_permissions = 8; // when true, permissions replaces the role's set
+  bool is_agentic = 9;
 }
 
 message DeleteRoleRequest {
   string organization_id = 1;
   string role_id = 2;
+  bool is_agentic = 3;
 }
 
 message ListRolesRequest {
@@ -175,21 +180,25 @@ message ListRolesResponse {
 
 message ReorderRolesRequest {
   string organization_id = 1;
-  // Desired order, lowest first. Must contain every role below the caller's
-  // highest role, excluding @everyone.
+  // Desired top-to-bottom order: the first ID is assigned the lowest position
+  // number (highest rank, just below Owner). Must contain every role below the
+  // caller's highest role, excluding @everyone.
   repeated string role_ids = 2;
+  bool is_agentic = 3;
 }
 
 message AssignRolesRequest {
   string organization_id = 1;
   string internal_id = 2;
   repeated string role_ids = 3;
+  bool is_agentic = 4;
 }
 
 message RemoveRolesRequest {
   string organization_id = 1;
   string internal_id = 2;
   repeated string role_ids = 3;
+  bool is_agentic = 4;
 }
 
 // ---------------------------------------------------------------------------

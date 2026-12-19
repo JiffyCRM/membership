@@ -22,6 +22,7 @@ func (s *MembershipService) CreateOrganization(ctx context.Context, req *members
 	if err != nil {
 		return nil, s.mapDomainError(err)
 	}
+	s.auditCreateOrganization(ctx, userID, org.ID, req.GetIsAgentic())
 	return organizationToProto(org), nil
 }
 

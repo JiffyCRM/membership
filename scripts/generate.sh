@@ -24,6 +24,7 @@ protoc \
   --go-grpc_out=. \
   --go-grpc_opt=module=github.com/JiffyCRM/membership \
   api/proto/membership/v1/membership.proto \
-  api/proto/identity/v1/identity.proto
+  api/proto/identity/v1/identity.proto \
+  api/proto/log/v1/log.proto
 
-echo "generated api/membership/v1 and api/identity/v1"
+echo "generated api/membership/v1, api/identity/v1, and api/log/v1"

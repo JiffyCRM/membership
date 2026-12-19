@@ -12,12 +12,12 @@ import (
 type fakeStoreMember struct {
 	store.Store
 
-	getMemberFn      func(context.Context, uuid.UUID, uuid.UUID) (store.Member, error)
-	listMembersFn    func(context.Context, uuid.UUID, string) ([]store.Member, error)
-	effectiveFn      func(context.Context, uuid.UUID, uuid.UUID) ([]string, error)
-	updateMemberFn   func(context.Context, uuid.UUID, uuid.UUID, string) (store.Member, error)
-	removeMemberFn   func(context.Context, uuid.UUID, uuid.UUID) error
-	callCount        int
+	getMemberFn    func(context.Context, uuid.UUID, uuid.UUID) (store.Member, error)
+	listMembersFn  func(context.Context, uuid.UUID, string) ([]store.Member, error)
+	effectiveFn    func(context.Context, uuid.UUID, uuid.UUID) ([]string, error)
+	updateMemberFn func(context.Context, uuid.UUID, uuid.UUID, string) (store.Member, error)
+	removeMemberFn func(context.Context, uuid.UUID, uuid.UUID) error
+	callCount      int
 }
 
 func (f *fakeStoreMember) GetMember(ctx context.Context, organizationID, internalID uuid.UUID) (store.Member, error) {
@@ -144,8 +144,8 @@ func TestRemoveMemberSameLevel(t *testing.T) {
 	targetID := uuid.New()
 
 	setup := &fakeStoreMember{
-	getMemberFn: func(context.Context, uuid.UUID, uuid.UUID) (store.Member, error) {
-		return store.Member{Status: "active", HighestPosition: 50}, nil
+		getMemberFn: func(context.Context, uuid.UUID, uuid.UUID) (store.Member, error) {
+			return store.Member{Status: "active", HighestPosition: 50}, nil
 		},
 		effectiveFn: func(context.Context, uuid.UUID, uuid.UUID) ([]string, error) {
 			return []string{"org.members.manage"}, nil

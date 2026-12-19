@@ -101,11 +101,11 @@ func TestMCPDescribeOrgValidation(t *testing.T) {
 		wantErrMsg string
 	}{
 		{
-			name:   "returns tools without org validation",
-			setup:  &fakeStoreMCP{},
+			name:  "returns tools without org validation",
+			setup: &fakeStoreMCP{},
 		},
 		{
-			name:   "inactive member returns error",
+			name: "inactive member returns error",
 			setup: &fakeStoreMCP{
 				getMemberFn: func(context.Context, uuid.UUID, uuid.UUID) (store.Member, error) {
 					return store.Member{Status: "suspended"}, nil
