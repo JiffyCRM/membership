@@ -47,6 +47,13 @@ service MembershipService {
   rpc AcceptInvitation (AcceptInvitationRequest) returns (Member);
   rpc ListInvitations (ListInvitationsRequest) returns (ListInvitationsResponse);
   rpc RevokeInvitation (RevokeInvitationRequest) returns (google.protobuf.Empty);
+
+  // BYOK LLM provider keys (client-side encrypted; backend never sees plaintext)
+  rpc RegisterLLMProviderKey (RegisterLLMProviderKeyRequest) returns (LLMKey);
+  rpc ListLLMProviderKeys (ListLLMProviderKeysRequest) returns (ListLLMProviderKeysResponse);
+  rpc DeleteLLMProviderKey (DeleteLLMProviderKeyRequest) returns (google.protobuf.Empty);
+  rpc GetMemberLLMKeyWrapper (GetMemberLLMKeyWrapperRequest) returns (LLMKeyMemberWrapper);
+  rpc CreateMemberLLMKeyWrapper (CreateMemberLLMKeyWrapperRequest) returns (LLMKeyMemberWrapper);
 }
 
 // ---------------------------------------------------------------------------
@@ -298,4 +305,70 @@ message ListInvitationsResponse {
 message RevokeInvitationRequest {
   string organization_id = 1;
   string invitation_id = 2;
+}
+
+// ---------------------------------------------------------------------------
+// BYOK LLM provider keys
+// ---------------------------------------------------------------------------
+
+// LLMKey exposes only non-secret metadata. The encrypted provider key,
+// org-wrapped DEK, and key hash never leave the database through gRPC.
+message LLMKey {
+  string key_id = 1;
+  string organization_id = 2;
+  string created_by = 3;
+  string name = 4;
+  string provider = 5;
+  string model = 6;
+  bool active = 7;
+  google.protobuf.Timestamp last_used_at = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}
+
+message RegisterLLMProviderKeyRequest {
+  string organization_id = 1;
+  string name = 2;
+  string provider = 3;
+  optional string model = 4;
+  bytes encrypted_key = 5;   // client-side encrypted provider API key
+  bytes org_wrapped_dek = 6; // DEK wrapped for the organization
+  string key_hash = 7;       // client-computed fingerprint of the plaintext key
+}
+
+message ListLLMProviderKeysRequest {
+  string organization_id = 1;
+  bool include_inactive = 2;
+}
+
+message ListLLMProviderKeysResponse {
+  repeated LLMKey keys = 1;
+}
+
+message DeleteLLMProviderKeyRequest {
+  string organization_id = 1;
+  string key_id = 2;
+}
+
+// LLMKeyMemberWrapper carries only the authenticated caller's own wrapped DEK
+// and KEK derivation parameters. No other member may read or create it.
+message LLMKeyMemberWrapper {
+  string key_id = 1;
+  string member_id = 2;
+  bytes wrapped_dek = 3;
+  bytes kek_derivation = 4; // JSON bytes
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp last_used_at = 6;
+}
+
+message GetMemberLLMKeyWrapperRequest {
+  string organization_id = 1;
+  string key_id = 2;
+}
+
+message CreateMemberLLMKeyWrapperRequest {
+  string organization_id = 1;
+  string key_id = 2;
+  bytes wrapped_dek = 3;
+  bytes kek_derivation = 4; // JSON bytes
 }
