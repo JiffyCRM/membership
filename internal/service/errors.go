@@ -28,6 +28,8 @@ func (s *MembershipService) mapStoreError(method string, err error) error {
 		return status.Error(codes.FailedPrecondition, "no free role position below your highest role")
 	case errors.Is(err, store.ErrUnknownPermission):
 		return status.Error(codes.InvalidArgument, "unknown permission code")
+	case errors.Is(err, store.ErrLLMKeyNotFound), errors.Is(err, store.ErrMemberWrapperNotFound):
+		return status.Error(codes.NotFound, "not found")
 	case errors.Is(err, store.ErrConflict):
 		return status.Error(codes.Aborted, "concurrent modification conflict, retry the request")
 	default:

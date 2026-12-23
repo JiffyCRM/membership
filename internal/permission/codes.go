@@ -41,6 +41,11 @@ const (
 	// Log service permissions (owned by the log service, registered here
 	// so roles can reference them).
 	LogRead = "log.read"
+
+	// BYOK LLM provider key permissions (seeded in migration 002).
+	LLMKeysRead   = "org.llm_keys.read"
+	LLMKeysManage = "org.llm_keys.manage"
+	AgentsExecute = "org.agents.execute"
 )
 
 // Everyone is the set of permissions seeded on the @everyone role at

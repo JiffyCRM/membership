@@ -90,3 +90,31 @@ func timestampOrNil(value *time.Time) *timestamppb.Timestamp {
 	}
 	return timestamppb.New(*value)
 }
+
+// llmKeyToProto maps only non-secret metadata; encrypted_key, org_wrapped_dek,
+// and key_hash are intentionally never included in any gRPC response.
+func llmKeyToProto(key store.LLMProviderKey) *membershipv1.LLMKey {
+	return &membershipv1.LLMKey{
+		KeyId:          key.ID.String(),
+		OrganizationId: key.OrganizationID.String(),
+		CreatedBy:      key.CreatedBy.String(),
+		Name:           key.Name,
+		Provider:       key.Provider,
+		Model:          key.Model,
+		Active:         key.Active,
+		LastUsedAt:     timestampOrNil(key.LastUsedAt),
+		CreatedAt:      timestamppb.New(key.CreatedAt),
+		UpdatedAt:      timestamppb.New(key.UpdatedAt),
+	}
+}
+
+func llmKeyMemberWrapperToProto(wrapper store.LLMKeyMemberWrapper) *membershipv1.LLMKeyMemberWrapper {
+	return &membershipv1.LLMKeyMemberWrapper{
+		KeyId:         wrapper.KeyID.String(),
+		MemberId:      wrapper.MemberID.String(),
+		WrappedDek:    wrapper.WrappedDEK,
+		KekDerivation: wrapper.KEKDerivation,
+		CreatedAt:     timestamppb.New(wrapper.CreatedAt),
+		LastUsedAt:    timestampOrNil(wrapper.LastUsedAt),
+	}
+}

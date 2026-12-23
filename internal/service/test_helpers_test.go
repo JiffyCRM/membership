@@ -28,7 +28,6 @@ type fakeStore struct {
 	createInvitationFn    func(context.Context, store.CreateInvitationInput) (store.Invitation, error)
 	getInvitationFn       func(context.Context, []byte) (store.Invitation, error)
 	acceptInvitationFn    func(context.Context, uuid.UUID, uuid.UUID) (store.Member, error)
-
 	createOrganizationFn func(context.Context, store.CreateOrganizationInput) (store.Organization, error)
 	removeMemberFn       func(context.Context, uuid.UUID, uuid.UUID) error
 	updateMemberStatusFn func(context.Context, uuid.UUID, uuid.UUID, string) (store.Member, error)
@@ -40,6 +39,13 @@ type fakeStore struct {
 	reorderRolesFn       func(context.Context, uuid.UUID, []uuid.UUID, int32) ([]store.Role, error)
 	assignRolesFn        func(context.Context, uuid.UUID, uuid.UUID, []uuid.UUID, uuid.UUID) (store.Member, error)
 	removeRolesFn        func(context.Context, uuid.UUID, uuid.UUID, []uuid.UUID) (store.Member, error)
+
+	createLLMKeyFn        func(context.Context, store.CreateLLMKeyInput) (store.LLMProviderKey, error)
+	listLLMKeysFn         func(context.Context, uuid.UUID, bool) ([]store.LLMProviderKey, error)
+	getLLMKeyFn           func(context.Context, uuid.UUID, uuid.UUID) (store.LLMProviderKey, error)
+	deleteLLMKeyFn        func(context.Context, uuid.UUID, uuid.UUID) error
+	getLLMWrapperFn       func(context.Context, uuid.UUID, uuid.UUID) (store.LLMKeyMemberWrapper, error)
+	createLLMWrapperFn    func(context.Context, uuid.UUID, uuid.UUID, []byte, []byte) (store.LLMKeyMemberWrapper, error)
 }
 
 func (f *fakeStore) GetMember(ctx context.Context, organizationID, internalID uuid.UUID) (store.Member, error) {
@@ -223,4 +229,53 @@ func contextForUser(t *testing.T, userID uuid.UUID) context.Context {
 
 func stringPtr(value string) *string {
 	return &value
+}
+func (f *fakeStore) CreateLLMKey(ctx context.Context, input store.CreateLLMKeyInput) (store.LLMProviderKey, error) {
+	if f.createLLMKeyFn != nil {
+		return f.createLLMKeyFn(ctx, input)
+	}
+	return store.LLMProviderKey{}, store.ErrNotFound
+}
+
+func (f *fakeStore) GetLLMKey(ctx context.Context, keyID, organizationID uuid.UUID) (store.LLMProviderKey, error) {
+	if f.getLLMKeyFn != nil {
+		return f.getLLMKeyFn(ctx, keyID, organizationID)
+	}
+	return store.LLMProviderKey{}, store.ErrLLMKeyNotFound
+}
+
+func (f *fakeStore) ListLLMKeys(ctx context.Context, organizationID uuid.UUID, includeInactive bool) ([]store.LLMProviderKey, error) {
+	if f.listLLMKeysFn != nil {
+		return f.listLLMKeysFn(ctx, organizationID, includeInactive)
+	}
+	return nil, nil
+}
+
+func (f *fakeStore) DeleteLLMKey(ctx context.Context, keyID, organizationID uuid.UUID) error {
+	if f.deleteLLMKeyFn != nil {
+		return f.deleteLLMKeyFn(ctx, keyID, organizationID)
+	}
+	return store.ErrLLMKeyNotFound
+}
+
+func (f *fakeStore) UpdateLLMKeyLastUsed(ctx context.Context, keyID uuid.UUID) error {
+	return nil
+}
+
+func (f *fakeStore) GetMemberWrapper(ctx context.Context, keyID, memberID uuid.UUID) (store.LLMKeyMemberWrapper, error) {
+	if f.getLLMWrapperFn != nil {
+		return f.getLLMWrapperFn(ctx, keyID, memberID)
+	}
+	return store.LLMKeyMemberWrapper{}, store.ErrMemberWrapperNotFound
+}
+
+func (f *fakeStore) CreateMemberWrapper(ctx context.Context, keyID, memberID uuid.UUID, wrappedDEK, kekDerivation []byte) (store.LLMKeyMemberWrapper, error) {
+	if f.createLLMWrapperFn != nil {
+		return f.createLLMWrapperFn(ctx, keyID, memberID, wrappedDEK, kekDerivation)
+	}
+	return store.LLMKeyMemberWrapper{}, store.ErrNotFound
+}
+
+func (f *fakeStore) UpdateMemberWrapperLastUsed(ctx context.Context, keyID, memberID uuid.UUID) error {
+	return nil
 }

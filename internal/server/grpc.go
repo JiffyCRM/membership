@@ -13,6 +13,7 @@ import (
 	"google.golang.org/grpc/reflection"
 	"google.golang.org/grpc/status"
 
+	mcpv1 "github.com/JiffyCRM/membership/api/mcp/v1"
 	membershipv1 "github.com/JiffyCRM/membership/api/membership/v1"
 	"github.com/JiffyCRM/membership/internal/auth"
 )
@@ -30,6 +31,9 @@ func NewGRPCServer(membershipService membershipv1.MembershipServiceServer, logge
 	)
 
 	membershipv1.RegisterMembershipServiceServer(grpcServer, membershipService)
+	if mcpService, ok := membershipService.(mcpv1.MCPServiceServer); ok {
+		mcpv1.RegisterMCPServiceServer(grpcServer, mcpService)
+	}
 	healthpb.RegisterHealthServer(grpcServer, healthServer)
 	reflection.Register(grpcServer)
 

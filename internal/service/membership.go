@@ -9,6 +9,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	mcpv1 "github.com/JiffyCRM/membership/api/mcp/v1"
 	membershipv1 "github.com/JiffyCRM/membership/api/membership/v1"
 	"github.com/JiffyCRM/membership/internal/auth"
 	dm "github.com/JiffyCRM/membership/internal/domain"
@@ -22,6 +23,7 @@ type IdentityResolver interface {
 
 type MembershipService struct {
 	membershipv1.UnimplementedMembershipServiceServer
+	mcpv1.UnimplementedMCPServiceServer
 
 	store      store.Store
 	hasher     *hash.Hasher

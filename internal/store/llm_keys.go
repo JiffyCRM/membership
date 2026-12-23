@@ -79,7 +79,14 @@ func (s *Postgres) GetMemberWrapper(ctx context.Context, keyID, memberID uuid.UU
 
 func (s *Postgres) CreateMemberWrapper(ctx context.Context, keyID, memberID uuid.UUID, wrappedDEK, kekDerivation []byte) (LLMKeyMemberWrapper, error) {
 	row := s.pool.QueryRow(ctx, query("member_wrapper_create"), keyID, memberID, wrappedDEK, kekDerivation)
-	return scanMemberWrapper(row)
+	wrapper, err := scanMemberWrapper(row)
+	if err != nil {
+		if constraint, ok := uniqueConstraint(err); ok && constraint == "llm_key_member_wrappers_pkey" {
+			return LLMKeyMemberWrapper{}, ErrAlreadyExists
+		}
+		return LLMKeyMemberWrapper{}, err
+	}
+	return wrapper, nil
 }
 
 func (s *Postgres) UpdateMemberWrapperLastUsed(ctx context.Context, keyID, memberID uuid.UUID) error {
