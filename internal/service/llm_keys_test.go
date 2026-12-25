@@ -31,7 +31,7 @@ func TestRegisterLLMProviderKeyCreatesKey(t *testing.T) {
 			return store.LLMProviderKey{ID: input.ID, OrganizationID: input.OrganizationID, CreatedBy: input.CreatedBy, Name: input.Name, Provider: input.Provider, Model: input.Model, Active: true}, nil
 		},
 	}
-	svc := New(fake, testHasher(t), &fakeIdentities{}, testLogger())
+	svc := New(fake, testHasher(t), &fakeIdentities{}, nil, testLogger())
 	ctx := contextForUser(t, userID)
 
 	resp, err := svc.RegisterLLMProviderKey(ctx, &membershipv1.RegisterLLMProviderKeyRequest{
@@ -68,7 +68,7 @@ func TestRegisterLLMProviderKeyRequiresPermission(t *testing.T) {
 			return []string{permission.LLMKeysRead}, nil
 		},
 	}
-	svc := New(fake, testHasher(t), &fakeIdentities{}, testLogger())
+	svc := New(fake, testHasher(t), &fakeIdentities{}, nil, testLogger())
 	_, err := svc.RegisterLLMProviderKey(contextForUser(t, userID), &membershipv1.RegisterLLMProviderKeyRequest{
 		OrganizationId: organizationID.String(),
 		Name:           "k",
@@ -100,7 +100,7 @@ func TestListLLMProviderKeysReturnsMetadataOnly(t *testing.T) {
 			return []store.LLMProviderKey{{ID: keyID, OrganizationID: organizationID, CreatedBy: userID, Name: "k", Provider: "openai", Active: true, EncryptedKey: []byte("secret"), OrgWrappedDEK: []byte("dek"), KeyHash: "hash"}}, nil
 		},
 	}
-	svc := New(fake, testHasher(t), &fakeIdentities{}, testLogger())
+	svc := New(fake, testHasher(t), &fakeIdentities{}, nil, testLogger())
 	resp, err := svc.ListLLMProviderKeys(contextForUser(t, userID), &membershipv1.ListLLMProviderKeysRequest{OrganizationId: organizationID.String(), IncludeInactive: true})
 	if err != nil {
 		t.Fatalf("ListLLMProviderKeys() error = %v", err)
@@ -122,7 +122,7 @@ func TestGetMemberLLMKeyWrapperRequiresAgentsExecute(t *testing.T) {
 			return []string{permission.LLMKeysRead}, nil
 		},
 	}
-	svc := New(fake, testHasher(t), &fakeIdentities{}, testLogger())
+	svc := New(fake, testHasher(t), &fakeIdentities{}, nil, testLogger())
 	_, err := svc.GetMemberLLMKeyWrapper(contextForUser(t, userID), &membershipv1.GetMemberLLMKeyWrapperRequest{OrganizationId: organizationID.String(), KeyId: keyID.String()})
 	if status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("GetMemberLLMKeyWrapper() code = %v, want PermissionDenied (err=%v)", status.Code(err), err)
@@ -150,7 +150,7 @@ func TestCreateMemberLLMKeyWrapperCreatesOwnWrapper(t *testing.T) {
 			return store.LLMKeyMemberWrapper{KeyID: gotKeyID, MemberID: gotMemberID, WrappedDEK: wrappedDEK, KEKDerivation: kekDerivation}, nil
 		},
 	}
-	svc := New(fake, testHasher(t), &fakeIdentities{}, testLogger())
+	svc := New(fake, testHasher(t), &fakeIdentities{}, nil, testLogger())
 	resp, err := svc.CreateMemberLLMKeyWrapper(contextForUser(t, userID), &membershipv1.CreateMemberLLMKeyWrapperRequest{
 		OrganizationId: organizationID.String(),
 		KeyId:          keyID.String(),
@@ -177,7 +177,7 @@ func TestDeleteLLMProviderKeyRequiresPermission(t *testing.T) {
 			return []string{permission.LLMKeysRead}, nil
 		},
 	}
-	svc := New(fake, testHasher(t), &fakeIdentities{}, testLogger())
+	svc := New(fake, testHasher(t), &fakeIdentities{}, nil, testLogger())
 	_, err := svc.DeleteLLMProviderKey(contextForUser(t, userID), &membershipv1.DeleteLLMProviderKeyRequest{OrganizationId: organizationID.String(), KeyId: keyID.String()})
 	if status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("DeleteLLMProviderKey() code = %v, want PermissionDenied (err=%v)", status.Code(err), err)
